@@ -49,10 +49,10 @@
   -webkit-text-size-adjust: 100%;
 }
 
-/* A: berry · B: plum · C: sparkle gold (like the ✨ emoji) */
+/* A: berry · B: plum · C: dark blue */
 .w-A { --accent: #b02e74; --accent-soft: #f3c3dc; --accent-deep: var(--berry); --accent-strong: var(--berry); --on-accent: #fff; }
 .w-B { --accent: #5e1745; --accent-soft: #e3cbdc; --accent-deep: var(--plum); --accent-strong: var(--plum); --on-accent: var(--cream); }
-.w-C { --accent: #f5c518; --accent-soft: #fdefb5; --accent-deep: #7a5800; --accent-strong: #f5c518; --on-accent: #4a3500; }
+.w-C { --accent: #2e4a7d; --accent-soft: #dbe3f1; --accent-deep: #1b2f57; --accent-strong: #1f3a6b; --on-accent: var(--cream); }
 
 * { box-sizing: border-box; }
 
