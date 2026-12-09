@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import type { AppData, Session } from '../types';
-import { seedProgram, seedStates } from './program';
+import type { AppData, Program, Session } from '../types';
+import { migrateProgram, seedProgram, seedStates } from './program';
 
 const DB_NAME = 'strength-app';
 let dbPromise: Promise<IDBPDatabase> | null = null;
@@ -34,14 +34,15 @@ export async function loadAll(): Promise<AppData> {
     d.get('kv', 'active'),
     d.getAll('sessions'),
   ]);
+  const migrated = program ? migrateProgram(program as Program) : undefined;
   const data: AppData = {
-    program: program ?? seedProgram(),
+    program: migrated ?? seedProgram(),
     states: states ?? seedStates(),
     meta: meta ?? { installedAt: new Date().toISOString(), onboarded: false, lastVariant: {} },
     active: active ?? null,
     sessions: (sessions as Session[]).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
   };
-  if (!program) await kvSet('program', data.program);
+  if (!program || migrated !== program) await kvSet('program', data.program);
   if (!states) await kvSet('states', data.states);
   if (!meta) await kvSet('meta', data.meta);
   return data;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppData, Session } from '../types';
-import { seedProgram, seedStates } from '../data/program';
+import { migrateProgram, seedProgram, seedStates } from '../data/program';
 import { finishSession, resolveGraduation, startSession } from './session';
 import { nextWorkout } from './rotation';
 
@@ -68,6 +68,48 @@ describe('a full workout', () => {
     d2.active = s2;
     const r2 = finishSession(d2);
     expect(r2.session.exercises.find((e) => e.slotId === 'a-rdl')!.result!.prs[0]).toContain('55');
+  });
+
+  it('all abs are free; B and C start with the cable exercise and its old weight', () => {
+    const d = fresh();
+    for (const id of ['A', 'B', 'C'] as const) {
+      const abs = startSession(d, id).exercises.find((e) => e.slotId.endsWith('-abs'))!;
+      expect(abs.exerciseId).toBe('abs-free');
+    }
+    const b = startSession(d, 'B').exercises.find((e) => e.slotId === 'b-abs')!;
+    expect(b.free).toHaveLength(1);
+    expect(b.free![0]).toMatchObject({ name: 'כפיפות בטן בפולי', weighted: true });
+    expect(b.free![0].sets.map((s) => [s.weight, s.reps])).toEqual([[55, 15], [55, 15], [55, 15]]);
+    expect(startSession(d, 'A').exercises.find((e) => e.slotId === 'a-abs')!.free).toEqual([]);
+  });
+
+  it('free abs prefill from last time in the same slot', () => {
+    const d = fresh();
+    const s = startSession(d, 'C');
+    s.exercises = s.exercises.map((e) =>
+      e.slotId === 'c-abs'
+        ? { ...e, free: [{ ...e.free![0], sets: e.free![0].sets.map((x, i) => ({ ...x, done: i < 2, weight: 52.5 })) }] }
+        : e,
+    );
+    d.active = s;
+    const r = finishSession(d);
+    const d2: AppData = { ...d, sessions: [r.session], states: r.states, meta: r.meta, active: null };
+    const next = startSession(d2, 'C').exercises.find((e) => e.slotId === 'c-abs')!;
+    expect(next.free![0].sets.map((x) => [x.weight, x.done])).toEqual([[52.5, false], [52.5, false]]);
+  });
+
+  it('migrates an old saved program so B and C abs become free', () => {
+    const old = seedProgram();
+    old.version = 1;
+    old.workouts = old.workouts.map((w) => ({
+      ...w,
+      slots: w.slots.map((s) => (s.id === 'b-abs' ? { id: 'b-abs', name: 'בטן', variants: ['abs-cable-b'] } : s)),
+    }));
+    old.exercises['abs-cable-b'] = { ...old.exercises['abs-free'], id: 'abs-cable-b', kind: 'standard' };
+    const m = migrateProgram(old);
+    expect(m.version).toBe(2);
+    expect(m.workouts[1].slots.find((s) => s.id === 'b-abs')!.variants).toEqual(['abs-free']);
+    expect(m.exercises['abs-cable-b']).toBeDefined(); // old history stays readable
   });
 
   it('pull-up graduation choice converts the banded sets', () => {

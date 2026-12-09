@@ -77,7 +77,7 @@ export function describeSets(def: ExerciseDef, log: ExerciseLog): string[] {
   if (def.kind === 'free') {
     return (log.free ?? [])
       .map((f) => {
-        const reps = f.sets.filter((s) => s.done).map((s) => s.reps);
+        const reps = f.sets.filter((s) => s.done).map((s) => (s.weight > 0 ? `${fmtNum(s.weight)}×${s.reps}` : String(s.reps)));
         return reps.length ? `${f.name || 'בטן'}: ${reps.join(', ')}` : '';
       })
       .filter(Boolean);

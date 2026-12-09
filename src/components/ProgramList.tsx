@@ -8,7 +8,7 @@ export function ProgramList() {
   return (
     <div className="program">
       {data.program.workouts.map((w) => (
-        <div key={w.id} className="program-workout">
+        <div key={w.id} className={`program-workout w-${w.id}`}>
           <h3 className="section-title">
             <span className="hero-letter small">{w.id}</span> {w.name}
           </h3>

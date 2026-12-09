@@ -22,10 +22,11 @@ export function Home({ onGoSettings }: { onGoSettings: () => void }) {
   const daysAgo = lastSession ? Math.floor((Date.now() - new Date(lastSession.startedAt).getTime()) / DAY) : null;
 
   return (
-    <div className="page">
+    <div className={`page w-${wo.id}`}>
       <div className="home-head">
         <div className="muted">{fmtDayName(new Date().toISOString())}</div>
-        <h1 className="hello">שלום 🌸</h1>
+        <h1 className="hello">שלום</h1>
+        <div className="flowers" aria-hidden>🌷🌼🌸🌿</div>
       </div>
 
       {needsBackup && (
@@ -56,7 +57,7 @@ export function Home({ onGoSettings }: { onGoSettings: () => void }) {
           <div className="card-title">איזה אימון לעשות היום?</div>
           <div className="other-row">
             {data.program.workouts.map((w) => (
-              <button key={w.id} className="btn secondary" onClick={() => start(w.id)}>
+              <button key={w.id} className={`btn w-${w.id}`} onClick={() => start(w.id)}>
                 {w.id} · {w.name}
               </button>
             ))}

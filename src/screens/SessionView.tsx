@@ -18,7 +18,7 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
   const sets = done.reduce((n, e) => n + e.sets.filter((x) => x.done && x.kind === 'work').length + (e.free ?? []).reduce((m, f) => m + f.sets.filter((x) => x.done).length, 0), 0);
 
   return (
-    <div className="page with-bottom-bar">
+    <div className={`page with-bottom-bar w-${s.workoutId}`}>
       <Header title={fresh ? 'כל הכבוד! 🌸' : `אימון ${s.workoutId} · ${wo.name}`} sub={fmtDayName(s.startedAt)} onBack={fresh ? undefined : onClose} />
 
       <div className="card stats">

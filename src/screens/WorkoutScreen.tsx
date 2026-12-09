@@ -49,7 +49,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
   const firstPending = s.exercises.find((e) => e.status === 'pending');
 
   return (
-    <div className="page with-bottom-bar">
+    <div className={`page with-bottom-bar w-${s.workoutId}`}>
       <Header title={`אימון ${s.workoutId} · ${wo.name}`} sub={minutes ? `${minutes} דקות מתחילת האימון` : 'האימון התחיל'} />
 
       <div className="list">

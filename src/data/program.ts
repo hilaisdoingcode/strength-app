@@ -1,6 +1,6 @@
 import type { BlockTarget, ExerciseDef, ExerciseState, Program } from '../types';
 
-export const PROGRAM_VERSION = 1;
+export const PROGRAM_VERSION = 2;
 
 type Seed = ExerciseDef & { start: Omit<BlockTarget, 'failStreak'>[]; startReason?: string };
 
@@ -51,7 +51,7 @@ const SEEDS: Seed[] = [
     start: [b({ sets: 3, reps: 10, weight: 20, repMin: 8, repMax: 12 })],
   },
   {
-    id: 'abs-free', name: 'בטן', variantLabel: 'על המזרן', equipment: 'bodyweight', kind: 'free',
+    id: 'abs-free', name: 'בטן', equipment: 'bodyweight', kind: 'free',
     increment: 1, muscles: ['core'], start: [],
   },
 
@@ -83,11 +83,6 @@ const SEEDS: Seed[] = [
     id: 'shoulder-db', name: 'לחיצת כתפיים', equipment: 'dumbbell', kind: 'standard',
     increment: 1, perHand: true, muscles: ['shoulders', 'arms'],
     start: [b({ sets: 3, reps: 10, weight: 7, repMin: 8, repMax: 12 })],
-  },
-  {
-    id: 'abs-cable-b', name: 'בטן', variantLabel: 'פולי', equipment: 'cable', kind: 'standard',
-    increment: 2.5, muscles: ['core'],
-    start: [b({ sets: 3, reps: 15, weight: 55, repMin: 12, repMax: 20 })],
   },
 
   // ---------- Workout C ----------
@@ -133,12 +128,9 @@ const SEEDS: Seed[] = [
     increment: 2.5, muscles: ['adductors'],
     start: [b({ sets: 3, reps: 15, weight: 77, repMin: 12, repMax: 20 })],
   },
-  {
-    id: 'abs-cable-c', name: 'בטן', variantLabel: 'פולי', equipment: 'cable', kind: 'standard',
-    increment: 2.5, muscles: ['core'],
-    start: [b({ sets: 3, reps: 15, weight: 50, repMin: 12, repMax: 20 })],
-  },
 ];
+
+const CABLE_ABS = 'כפיפות בטן בפולי';
 
 export function seedProgram(): Program {
   const exercises: Record<string, ExerciseDef> = {};
@@ -169,7 +161,10 @@ export function seedProgram(): Program {
           { id: 'b-kickback', name: 'קיקבק', variants: ['kickback-cable'] },
           { id: 'b-bench', name: 'לחיצת חזה', variants: ['bench-barbell'] },
           { id: 'b-shoulder', name: 'לחיצת כתפיים', variants: ['shoulder-db'] },
-          { id: 'b-abs', name: 'בטן', variants: ['abs-cable-b'] },
+          {
+            id: 'b-abs', name: 'בטן', variants: ['abs-free'],
+            freeDefaults: [{ name: CABLE_ABS, weight: 55, reps: 15, sets: 3 }],
+          },
         ],
       },
       {
@@ -180,11 +175,36 @@ export function seedProgram(): Program {
           { id: 'c-stepup', name: 'סטפ אפ', variants: ['stepup-machine', 'stepup-free'] },
           { id: 'c-pullover', name: 'פול אובר', variants: ['pullover-cable'] },
           { id: 'c-adduction', name: 'סגירות רגליים', variants: ['adduction-machine'] },
-          { id: 'c-abs', name: 'בטן', variants: ['abs-cable-c'] },
+          {
+            id: 'c-abs', name: 'בטן', variants: ['abs-free'],
+            freeDefaults: [{ name: CABLE_ABS, weight: 50, reps: 15, sets: 3 }],
+          },
         ],
       },
     ],
   };
+}
+
+/** Bring a program saved by an older version of the app up to date. Old exercises and their history are kept. */
+export function migrateProgram(p: Program): Program {
+  let out = p;
+  if (out.version < 2) {
+    // v2: every abs slot is free (B and C used to be a cable exercise with progression).
+    const seed = seedProgram();
+    out = {
+      ...out,
+      version: 2,
+      exercises: { ...out.exercises, 'abs-free': seed.exercises['abs-free'] },
+      workouts: out.workouts.map((w) => {
+        const seedW = seed.workouts.find((x) => x.id === w.id)!;
+        return {
+          ...w,
+          slots: w.slots.map((s) => (s.id === 'b-abs' || s.id === 'c-abs' ? seedW.slots.find((x) => x.id === s.id)! : s)),
+        };
+      }),
+    };
+  }
+  return out;
 }
 
 export function seedStates(): Record<string, ExerciseState> {

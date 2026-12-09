@@ -4,6 +4,7 @@ import type {
   ExerciseDef,
   ExerciseLog,
   ExerciseState,
+  FreeItem,
   Meta,
   Session,
   SetLog,
@@ -37,7 +38,12 @@ export function buildSets(def: ExerciseDef, blocks: BlockTarget[]): SetLog[] {
   return sets;
 }
 
-export function makeLog(slot: SlotDef, def: ExerciseDef, state: ExerciseState | undefined): ExerciseLog {
+export function makeLog(
+  slot: SlotDef,
+  def: ExerciseDef,
+  state: ExerciseState | undefined,
+  sessions: Session[] = [],
+): ExerciseLog {
   const targets = (state?.blocks ?? []).map((b) => ({ ...b }));
   return {
     slotId: slot.id,
@@ -45,8 +51,46 @@ export function makeLog(slot: SlotDef, def: ExerciseDef, state: ExerciseState | 
     status: 'pending',
     targets,
     sets: buildSets(def, targets),
-    free: def.kind === 'free' ? [] : undefined,
+    free: def.kind === 'free' ? freePrefill(slot, sessions) : undefined,
   };
+}
+
+const freshSet = (weight: number, reps: number): SetLog => ({ id: uid(), kind: 'work', weight, reps, done: false });
+
+/** Free abs: start from what was done last time in this slot, or the slot's defaults. */
+export function freePrefill(slot: SlotDef, sessions: Session[]): FreeItem[] {
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    const log = sessions[i].exercises.find((e) => e.slotId === slot.id && e.status === 'done' && e.free?.length);
+    if (!log) continue;
+    const items = log.free!
+      .map((f) => ({
+        id: uid(),
+        name: f.name,
+        weighted: f.weighted,
+        sets: f.sets.filter((s) => s.done).map((s) => freshSet(s.weight, s.reps)),
+      }))
+      .filter((f) => f.sets.length);
+    if (items.length) return items;
+  }
+  return (slot.freeDefaults ?? []).map((d) => ({
+    id: uid(),
+    name: d.name,
+    weighted: d.weight > 0,
+    sets: Array.from({ length: d.sets }, () => freshSet(d.weight, d.reps)),
+  }));
+}
+
+/** The most recent sets of a free exercise with this name, for prefilling. */
+export function lastFreeSets(name: string, sessions: Session[]): FreeItem | null {
+  const key = name.trim();
+  if (!key) return null;
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    for (const e of sessions[i].exercises) {
+      const f = e.free?.find((x) => x.name.trim() === key && x.sets.some((s) => s.done));
+      if (f) return { ...f, sets: f.sets.filter((s) => s.done).map((s) => freshSet(s.weight, s.reps)) };
+    }
+  }
+  return null;
 }
 
 export function startSession(data: AppData, workoutId: WorkoutId): Session {
@@ -58,7 +102,7 @@ export function startSession(data: AppData, workoutId: WorkoutId): Session {
     protected: false,
     exercises: wo.slots.map((slot) => {
       const exId = slot.variants.includes(data.meta.lastVariant[slot.id]) ? data.meta.lastVariant[slot.id] : slot.variants[0];
-      return makeLog(slot, data.program.exercises[exId], data.states[exId]);
+      return makeLog(slot, data.program.exercises[exId], data.states[exId], data.sessions);
     }),
     openSlot: null,
   };

@@ -63,6 +63,8 @@ export interface SlotDef {
   id: string;
   name: string;
   variants: string[];
+  /** Free (abs) slots: what to prefill the first time. */
+  freeDefaults?: { name: string; weight: number; reps: number; sets: number }[];
 }
 
 export interface WorkoutDef {
@@ -95,6 +97,8 @@ export interface SetLog {
 export interface FreeItem {
   id: string;
   name: string;
+  /** Show a weight stepper for this exercise. */
+  weighted?: boolean;
   sets: SetLog[];
 }
 

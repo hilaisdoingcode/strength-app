@@ -1,4 +1,5 @@
 import type { AppData } from '../types';
+import { migrateProgram } from './program';
 
 const APP = 'strength-app';
 const FORMAT = 1;
@@ -40,5 +41,5 @@ export async function readBackup(file: File): Promise<AppData> {
   if (json.app !== APP || !json.data?.program || !json.data?.states || !Array.isArray(json.data.sessions)) {
     throw new Error('הקובץ הזה לא נראה כמו גיבוי של האפליקציה.');
   }
-  return json.data;
+  return { ...json.data, program: migrateProgram(json.data.program) };
 }

@@ -15,7 +15,7 @@ export function History({ onOpen }: { onOpen: (id: string) => void }) {
           const done = s.exercises.filter((e) => e.status === 'done').length;
           const prs = s.exercises.reduce((n, e) => n + (e.result?.prs.length ?? 0), 0);
           return (
-            <button key={s.id} className="card hist-card" onClick={() => onOpen(s.id)}>
+            <button key={s.id} className={`card hist-card w-${s.workoutId}`} onClick={() => onOpen(s.id)}>
               <span className="hero-letter small">{s.workoutId}</span>
               <span className="hist-main">
                 <span className="ex-name">{wo.name}</span>

@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
-import type { Difficulty, ExerciseDef, ExerciseLog, FreeItem, SetLog } from '../types';
+import type { Difficulty, ExerciseDef, ExerciseLog, FreeItem, Session, SetLog } from '../types';
 import { useStore } from '../store';
 import { blockLabel, DIFFICULTY_LABELS, dropWeight, fmtDate, fmtW, targetText, uid } from '../logic/format';
 import { describeSets, lastLogFor } from '../logic/records';
-import { hasProgress, makeLog, resolveGraduation, type GraduationChoice } from '../logic/session';
+import { hasProgress, lastFreeSets, makeLog, resolveGraduation, type GraduationChoice } from '../logic/session';
 import { Header, Segmented, Stepper } from '../components/ui';
 import { PlatesLine } from '../components/ExerciseEditor';
 
-const ABS_SUGGESTIONS = ['כפיפות בטן', 'פלאנק (שניות)', 'הרמות רגליים', 'בטן אופניים', 'דד באג', 'רוסיאן טוויסט', 'מספריים'];
+const ABS_SUGGESTIONS = ['כפיפות בטן בפולי', 'כפיפות בטן','פלאנק (שניות)', 'הרמות רגליים', 'בטן אופניים', 'דד באג', 'רוסיאן טוויסט', 'מספריים'];
 
 export function ExerciseScreen() {
   const { data, patch, get } = useStore();
@@ -76,7 +76,7 @@ export function ExerciseScreen() {
     if (exId === log.exerciseId) return;
     if (hasProgress(log) && !confirm('מה שכבר נרשם בתרגיל הזה יימחק. להחליף גרסה?')) return;
     const d = get();
-    updateLog(() => makeLog(slot, d.program.exercises[exId], d.states[exId]));
+    updateLog(() => makeLog(slot, d.program.exercises[exId], d.states[exId], d.sessions));
   };
 
   const resolve = (c: GraduationChoice) => {
@@ -90,7 +90,7 @@ export function ExerciseScreen() {
   const doneCount = log.sets.filter((x) => x.done).length;
 
   return (
-    <div className="page with-bottom-bar">
+    <div className={`page with-bottom-bar w-${s.workoutId}`}>
       <Header title={slot.name} sub={`תרגיל ${idx + 1} מתוך ${s.exercises.length}`} onBack={() => go(null)} />
 
       {slot.variants.length > 1 && (
@@ -304,7 +304,7 @@ function FreeAbs({
 }: {
   log: ExerciseLog;
   updateLog: (fn: (l: ExerciseLog) => ExerciseLog) => void;
-  history: { exercises: ExerciseLog[] }[];
+  history: Session[];
 }) {
   const items = log.free ?? [];
   const used = new Set<string>();
@@ -313,7 +313,25 @@ function FreeAbs({
 
   const setItems = (fn: (items: FreeItem[]) => FreeItem[]) => updateLog((l) => ({ ...l, free: fn(l.free ?? []) }));
   const setItem = (id: string, fn: (it: FreeItem) => FreeItem) => setItems((xs) => xs.map((x) => (x.id === id ? fn(x) : x)));
-  const newSet = (reps: number): SetLog => ({ id: uid(), kind: 'work', weight: 0, reps, done: false });
+  const setSet = (itemId: string, setId: string, p: Partial<SetLog>) =>
+    setItem(itemId, (x) => {
+      const i = x.sets.findIndex((y) => y.id === setId);
+      return {
+        ...x,
+        sets: x.sets.map((y, j) => {
+          if (y.id === setId) return { ...y, ...p };
+          // A weight change carries forward to the later, not-yet-done sets.
+          if (p.weight != null && j > i && !y.done) return { ...y, weight: p.weight };
+          return y;
+        }),
+      };
+    });
+  const newSet = (weight: number, reps: number): SetLog => ({ id: uid(), kind: 'work', weight, reps, done: false });
+
+  const rename = (it: FreeItem, name: string) => {
+    const prev = it.sets.some((s) => s.done) ? null : lastFreeSets(name, history);
+    setItem(it.id, (x) => (prev ? { ...x, name, weighted: prev.weighted, sets: prev.sets } : { ...x, name }));
+  };
 
   return (
     <div className="sets">
@@ -330,27 +348,47 @@ function FreeAbs({
               list="abs-list"
               placeholder="שם התרגיל"
               value={it.name}
-              onChange={(e) => setItem(it.id, (x) => ({ ...x, name: e.target.value }))}
+              onChange={(e) => rename(it, e.target.value)}
             />
             <button className="icon-btn" aria-label="מחיקה" onClick={() => setItems((xs) => xs.filter((x) => x.id !== it.id))}>
               ✕
+            </button>
+          </div>
+          <div className="chips">
+            <button
+              className={`chip${it.weighted ? ' on' : ''}`}
+              onClick={() => setItem(it.id, (x) => ({ ...x, weighted: !x.weighted }))}
+            >
+              {it.weighted ? '✓ עם משקל' : '+ משקל'}
             </button>
           </div>
           {it.sets.map((st, i) => (
             <div key={st.id} className={`set-row flat${st.done ? ' done' : ''}`}>
               <div className="set-label">סט {i + 1}</div>
               <div className="set-main">
-                <Stepper value={st.reps} step={1} label="חזרות / שניות" onChange={(v) => setItem(it.id, (x) => ({ ...x, sets: x.sets.map((y) => (y.id === st.id ? { ...y, reps: v } : y)) }))} />
-                <CheckBtn done={st.done} onClick={() => setItem(it.id, (x) => ({ ...x, sets: x.sets.map((y) => (y.id === st.id ? { ...y, done: !y.done } : y)) }))} />
+                {it.weighted && (
+                  <Stepper value={st.weight} step={2.5} label="ק״ג" onChange={(v) => setSet(it.id, st.id, { weight: v })} />
+                )}
+                <Stepper value={st.reps} step={1} label="חזרות / שניות" onChange={(v) => setSet(it.id, st.id, { reps: v })} />
+                <CheckBtn done={st.done} onClick={() => setSet(it.id, st.id, { done: !st.done })} />
               </div>
             </div>
           ))}
-          <button className="btn ghost small" onClick={() => setItem(it.id, (x) => ({ ...x, sets: [...x.sets, newSet(x.sets[x.sets.length - 1]?.reps ?? 15)] }))}>
+          <button
+            className="btn ghost small"
+            onClick={() => {
+              const lastSet = it.sets[it.sets.length - 1];
+              setItem(it.id, (x) => ({ ...x, sets: [...x.sets, newSet(lastSet?.weight ?? 0, lastSet?.reps ?? 15)] }));
+            }}
+          >
             + סט
           </button>
         </div>
       ))}
-      <button className="btn secondary" onClick={() => setItems((xs) => [...xs, { id: uid(), name: '', sets: [newSet(15), newSet(15), newSet(15)] }])}>
+      <button
+        className="btn secondary"
+        onClick={() => setItems((xs) => [...xs, { id: uid(), name: '', sets: [newSet(0, 15), newSet(0, 15), newSet(0, 15)] }])}
+      >
         + תרגיל בטן
       </button>
     </div>
