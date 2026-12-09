@@ -49,10 +49,10 @@
   -webkit-text-size-adjust: 100%;
 }
 
-/* A: berry · B: plum · C: coral (clearly different from each other) */
+/* A: berry · B: plum · C: sparkle gold (like the ✨ emoji) */
 .w-A { --accent: #b02e74; --accent-soft: #f3c3dc; --accent-deep: var(--berry); --accent-strong: var(--berry); --on-accent: #fff; }
 .w-B { --accent: #5e1745; --accent-soft: #e3cbdc; --accent-deep: var(--plum); --accent-strong: var(--plum); --on-accent: var(--cream); }
-.w-C { --accent: #e07a5f; --accent-soft: #fbd9c9; --accent-deep: #a3402a; --accent-strong: #d4664a; --on-accent: #fff; }
+.w-C { --accent: #f5c518; --accent-soft: #fdefb5; --accent-deep: #7a5800; --accent-strong: #f5c518; --on-accent: #4a3500; }
 
 * { box-sizing: border-box; }
 
@@ -644,25 +644,21 @@ input[type='date'].text-input { min-height: 48px; }
 .glitter { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
 .glitter span {
   position: absolute;
-  top: -20px;
+  top: -50px;
   opacity: 0;
+  line-height: 1;
   animation-name: glitter-fall, twinkle;
   animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1), ease-in-out;
   animation-fill-mode: forwards, none;
   animation-iteration-count: 1, infinite;
-  box-shadow: 0 0 6px rgba(232, 196, 104, 0.7);
 }
-.g-star { clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); box-shadow: none !important; }
-.g-diamond { transform: rotate(45deg); border-radius: 2px; }
-.g-dot { border-radius: 50%; }
-.g-strip { border-radius: 2px; }
 @keyframes glitter-fall {
-  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  0% { transform: translateY(0) rotate(-15deg); opacity: 0; }
   8% { opacity: 1; }
   85% { opacity: 1; }
-  100% { transform: translateY(102vh) rotate(540deg); opacity: 0; }
+  100% { transform: translateY(105vh) rotate(25deg); opacity: 0; }
 }
-@keyframes twinkle { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.6); } }
+@keyframes twinkle { 0%, 100% { scale: 1; filter: brightness(1); } 50% { scale: 1.18; filter: brightness(1.25); } }
 .card, .chip, .icon-btn, .mini-btn, .variant-btn, .hist-card { -webkit-tap-highlight-color: transparent; }
 .hist-card:active, .variant-btn:active, .cardio-row:active { transform: scale(0.985); }
 .hist-card, .variant-btn, .cardio-row { transition: transform 0.12s ease; }
