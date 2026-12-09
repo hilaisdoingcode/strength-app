@@ -37,7 +37,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
     if (notDone.length && !confirm(`${notDone.length} תרגילים לא בוצעו ויסומנו כדילוג. לסיים את האימון?`)) return;
     const r = finishSession(d);
     addSession(r.session);
-    patch({ states: r.states, meta: r.meta, active: null });
+    patch({ states: r.states, meta: r.meta, program: r.program, active: null });
     onFinished(r.session.id);
   };
 

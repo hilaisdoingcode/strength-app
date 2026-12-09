@@ -1,5 +1,5 @@
 import type { ExerciseDef, ExerciseLog, Session, SetLog } from '../types';
-import { e1rm, fmtNum, fmtW, KG } from './format';
+import { e1rm, fmtNum, fmtW, KG, noWeight } from './format';
 
 export function workingSets(log: ExerciseLog): SetLog[] {
   return log.sets.filter((s) => s.kind === 'work' && s.done);
@@ -92,6 +92,10 @@ export function describeSets(def: ExerciseDef, log: ExerciseLog): string[] {
     const reps = ss.map((s) => (s.reps2 != null ? `${s.reps}+${s.reps2}` : String(s.reps))).join(', ');
     if (def.kind === 'pullup' && def.equipment !== 'assisted') {
       lines.push(`${t.label ?? bandName(t.band)}: ${reps}`);
+      continue;
+    }
+    if (noWeight(def)) {
+      lines.push(`חזרות: ${reps}`);
       continue;
     }
     // Group consecutive sets by weight.

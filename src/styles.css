@@ -516,3 +516,32 @@ section { display: flex; flex-direction: column; gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- alternatives ---------- */
+.variant-btn {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: var(--card); border: 1.5px solid var(--accent-soft, var(--pink-soft)); border-radius: 16px;
+  padding: 12px 14px; margin-bottom: 12px; font: inherit; color: var(--text); text-align: start; cursor: pointer;
+}
+.vb-name { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vb-action { color: var(--accent-deep, var(--pink-deep)); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.badge {
+  font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-strong); color: var(--on-accent);
+}
+.calib-note {
+  background: var(--butter-soft, #fff7d6); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px;
+  font-size: 14px; line-height: 1.5;
+}
+.small-text { font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+.variant-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.variant-item { display: flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 14px; border: 1.5px solid transparent; }
+.variant-item.on { border-color: var(--accent-strong); background: var(--card); }
+.vi-main {
+  flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  background: none; border: 0; padding: 12px 14px; font: inherit; color: var(--text); text-align: start; cursor: pointer;
+}
+.vi-name { font-weight: 700; font-size: 15px; }
+.vi-sub { font-size: 13px; color: var(--muted); }
+.custom-form { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }

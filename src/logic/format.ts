@@ -52,8 +52,18 @@ export function blockLabel(b: BlockTarget): string | undefined {
 }
 
 /** "3 × 10 · 50 ק״ג" */
+/** Bands and bodyweight (not pull-ups): only reps are tracked. */
+export function noWeight(def: Pick<ExerciseDef, 'kind' | 'equipment'>): boolean {
+  return def.kind !== 'pullup' && (def.equipment === 'band' || def.equipment === 'bodyweight');
+}
+
+export function repsUnit(def: Pick<ExerciseDef, 'perLeg' | 'perArm'>): string {
+  return def.perLeg ? ' לכל רגל' : def.perArm ? ' לכל יד' : '';
+}
+
 export function targetText(def: ExerciseDef, b: BlockTarget): string {
-  const reps = `${b.sets} × ${b.reps}${def.perLeg ? ' לכל רגל' : ''}`;
+  const reps = `${b.sets} × ${b.reps}${repsUnit(def)}`;
+  if (noWeight(def)) return `${reps} חזרות`;
   if (def.kind === 'pullup' && def.equipment !== 'assisted') return `${reps} · ${blockLabel(b) ?? ''}`;
   if (def.equipment === 'assisted') return `${reps} · סיוע ${fmtW(b.weight)}`;
   return `${reps} · ${fmtW(b.weight, def.perHand)}`;

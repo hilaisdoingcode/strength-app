@@ -16,14 +16,16 @@ export function ProgramList() {
             slot.variants.map((id) => {
               const def = data.program.exercises[id];
               const st = data.states[id];
+              // Alternatives appear here once they have a prescription of their own.
+              if (!def || (!st && def.kind !== 'free')) return null;
               return (
                 <details key={id} className="card program-ex">
                   <summary>
                     <span className="ex-name">
                       {def.name}
-                      {def.variantLabel && slot.variants.length > 1 && <span className="ex-variant"> · {def.variantLabel}</span>}
+                      {def.variantLabel && <span className="ex-variant"> · {def.variantLabel}</span>}
                     </span>
-                    <span className="ex-sub">{def.kind === 'free' ? 'חופשי' : st.blocks.map((b) => targetText(def, b)).join(' | ')}</span>
+                    <span className="ex-sub">{def.kind === 'free' ? 'חופשי' : st!.blocks.map((b) => targetText(def, b)).join(' | ')}</span>
                   </summary>
                   <ExerciseEditor exerciseId={id} />
                 </details>

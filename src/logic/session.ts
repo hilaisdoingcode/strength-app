@@ -6,6 +6,7 @@ import type {
   ExerciseState,
   FreeItem,
   Meta,
+  Program,
   Session,
   SetLog,
   SlotDef,
@@ -13,7 +14,8 @@ import type {
 } from '../types';
 import { uid } from './format';
 import { evaluateExercise } from './progression';
-import { personalRecords } from './records';
+import { personalRecords, statsOf } from './records';
+import { estimateState, needsEstimate, refinedFactor } from './calibration';
 
 export function buildSets(def: ExerciseDef, blocks: BlockTarget[]): SetLog[] {
   const sets: SetLog[] = [];
@@ -50,6 +52,7 @@ export function makeLog(
     exerciseId: def.id,
     status: 'pending',
     targets,
+    calibration: state?.calibration || undefined,
     sets: buildSets(def, targets),
     free: def.kind === 'free' ? freePrefill(slot, sessions) : undefined,
   };
@@ -102,7 +105,9 @@ export function startSession(data: AppData, workoutId: WorkoutId): Session {
     protected: false,
     exercises: wo.slots.map((slot) => {
       const exId = slot.variants.includes(data.meta.lastVariant[slot.id]) ? data.meta.lastVariant[slot.id] : slot.variants[0];
-      return makeLog(slot, data.program.exercises[exId], data.states[exId], data.sessions);
+      const def = data.program.exercises[exId];
+      const st = def.kind !== 'free' && needsEstimate(data.states[exId]) ? estimateState(slot, def, data) : data.states[exId];
+      return makeLog(slot, def, st, data.sessions);
     }),
     openSlot: null,
   };
@@ -119,10 +124,12 @@ export function hasProgress(log: ExerciseLog): boolean {
 export function finishSession(
   data: AppData,
   now = new Date(),
-): { session: Session; states: Record<string, ExerciseState>; meta: Meta } {
+): { session: Session; states: Record<string, ExerciseState>; meta: Meta; program: Program } {
   const s = data.active!;
   const states = { ...data.states };
   const lastVariant = { ...data.meta.lastVariant };
+  const wo = data.program.workouts.find((w) => w.id === s.workoutId)!;
+  const factorUpdates: Record<string, Record<string, number>> = {};
 
   const exercises = s.exercises.map((log): ExerciseLog => {
     if (log.status === 'skipped' || !hasProgress(log)) return { ...log, status: 'skipped' };
@@ -132,7 +139,7 @@ export function finishSession(
     if (def.kind === 'free') return done;
 
     const prev = states[def.id];
-    const o = evaluateExercise(def, log.targets, log.sets, log.difficulty, s.protected);
+    const o = evaluateExercise(def, log.targets, log.sets, log.difficulty, s.protected, !!log.calibration);
     states[def.id] = {
       blocks: o.next,
       reasons: o.reasons,
@@ -140,14 +147,30 @@ export function finishSession(
       updatedAt: now.toISOString(),
       sessions: (prev?.sessions ?? 0) + 1,
     };
+    const slot = wo.slots.find((x) => x.id === log.slotId);
+    if (slot) {
+      const f = refinedFactor(slot, def.id, statsOf(done).maxE1rm, data.program, data.sessions);
+      if (f != null) (factorUpdates[slot.id] ??= {})[def.id] = f;
+    }
     const prs = personalRecords(def, done, data.sessions);
     return { ...done, result: { next: o.next, reasons: o.reasons, prs } };
   });
+
+  const program: Program = Object.keys(factorUpdates).length
+    ? {
+        ...data.program,
+        workouts: data.program.workouts.map((w) => ({
+          ...w,
+          slots: w.slots.map((sl) => (factorUpdates[sl.id] ? { ...sl, factors: { ...sl.factors, ...factorUpdates[sl.id] } } : sl)),
+        })),
+      }
+    : data.program;
 
   return {
     session: { ...s, exercises, endedAt: now.toISOString(), openSlot: null },
     states,
     meta: { ...data.meta, lastWorkoutId: s.workoutId, lastVariant },
+    program,
   };
 }
 

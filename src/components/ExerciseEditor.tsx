@@ -24,7 +24,7 @@ export function ExerciseEditor({ exerciseId }: { exerciseId: string }) {
     const cur = get();
     const st = cur.states[exerciseId];
     const blocks = st.blocks.map((b) => (b.id === id ? { ...b, ...p, failStreak: 0 } : b));
-    patch({ states: { ...cur.states, [exerciseId]: { ...st, blocks, reasons: ['עודכן ידנית.'] } } });
+    patch({ states: { ...cur.states, [exerciseId]: { ...st, blocks, reasons: ['עודכן ידנית.'], manual: true } } });
   };
 
   const isPullup = def.kind === 'pullup' && def.equipment !== 'assisted';

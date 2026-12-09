@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import type { Difficulty, ExerciseDef, ExerciseLog, FreeItem, Session, SetLog } from '../types';
 import { useStore } from '../store';
-import { blockLabel, DIFFICULTY_LABELS, dropWeight, fmtDate, fmtW, targetText, uid } from '../logic/format';
+import { blockLabel, DIFFICULTY_LABELS, dropWeight, fmtDate, fmtW, noWeight, repsUnit, targetText, uid } from '../logic/format';
 import { describeSets, lastLogFor } from '../logic/records';
 import { hasProgress, lastFreeSets, makeLog, resolveGraduation, type GraduationChoice } from '../logic/session';
-import { Header, Segmented, Stepper } from '../components/ui';
+import { Header, Stepper } from '../components/ui';
+import { VariantPicker, fullName } from '../components/VariantPicker';
+import { estimateState, needsEstimate } from '../logic/calibration';
 import { PlatesLine } from '../components/ExerciseEditor';
 
 const CABLE_ABS = 'כפיפות בטן בפולי';
@@ -18,7 +20,10 @@ export function ExerciseScreen() {
   const wo = data.program.workouts.find((w) => w.id === s.workoutId)!;
   const slot = wo.slots.find((x) => x.id === log.slotId)!;
   const def = data.program.exercises[log.exerciseId];
-  const state = data.states[log.exerciseId];
+  const state = def.kind !== 'free' && needsEstimate(data.states[log.exerciseId])
+    ? estimateState(slot, def, data)
+    : data.states[log.exerciseId];
+  const [picker, setPicker] = useState(false);
   const last = lastLogFor(data.sessions, def.id);
   const [needDiff, setNeedDiff] = useState(false);
   const [showNote, setShowNote] = useState(!!log.note);
@@ -77,7 +82,12 @@ export function ExerciseScreen() {
     if (exId === log.exerciseId) return;
     if (hasProgress(log) && !confirm('מה שכבר נרשם בתרגיל הזה יימחק. להחליף גרסה?')) return;
     const d = get();
-    updateLog(() => makeLog(slot, d.program.exercises[exId], d.states[exId], d.sessions));
+    const nd = d.program.exercises[exId];
+    const st = nd.kind !== 'free' && needsEstimate(d.states[exId]) ? estimateState(slot, nd, d) : d.states[exId];
+    updateLog(() => makeLog(slot, nd, st, d.sessions));
+    setPicker(false);
+    setShowNote(false);
+    window.scrollTo(0, 0);
   };
 
   const resolve = (c: GraduationChoice) => {
@@ -94,13 +104,16 @@ export function ExerciseScreen() {
     <div className={`page with-bottom-bar w-${s.workoutId}`}>
       <Header title={slot.name} sub={`תרגיל ${idx + 1} מתוך ${s.exercises.length}`} onBack={() => go(null)} />
 
-      {slot.variants.length > 1 && (
-        <Segmented
-          options={slot.variants.map((v) => ({ value: v, label: data.program.exercises[v].variantLabel ?? data.program.exercises[v].name }))}
-          value={log.exerciseId}
-          onChange={changeVariant}
-        />
+      {def.kind !== 'free' && (
+        <button className="variant-btn" onClick={() => setPicker(true)}>
+          <span className="vb-name">
+            {fullName(def)}
+            {slot.variants[0] !== def.id && <span className="badge">חלופה</span>}
+          </span>
+          <span className="vb-action">🔄 החלפה</span>
+        </button>
       )}
+      <VariantPicker open={picker} onClose={() => setPicker(false)} slotId={slot.id} workoutId={s.workoutId} current={def.id} onPick={changeVariant} />
 
       {state?.pending && def.kind === 'pullup' && (
         <div className="card choice pop">
@@ -231,9 +244,9 @@ function CheckBtn({ done, onClick }: { done: boolean; onClick: () => void }) {
 
 function SetRow({ def, set, label, onChange }: { def: ExerciseDef; set: SetLog; label: string; onChange: (p: Partial<SetLog>) => void }) {
   const toggle = () => onChange({ done: !set.done });
-  const repsLabel = def.perLeg ? 'חזרות לכל רגל' : 'חזרות';
+  const repsLabel = `חזרות${repsUnit(def)}`;
   const weightLabel = def.equipment === 'assisted' ? 'סיוע (ק״ג)' : def.perHand ? 'ק״ג לכל יד' : 'ק״ג';
-  const isBandPullup = def.kind === 'pullup' && def.equipment !== 'assisted';
+  const isBandPullup = (def.kind === 'pullup' && def.equipment !== 'assisted') || noWeight(def);
 
   if (set.kind === 'finisher') {
     return (

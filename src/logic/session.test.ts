@@ -107,7 +107,7 @@ describe('a full workout', () => {
     }));
     old.exercises['abs-cable-b'] = { ...old.exercises['abs-free'], id: 'abs-cable-b', kind: 'standard' };
     const m = migrateProgram(old);
-    expect(m.version).toBe(2);
+    expect(m.version).toBe(3);
     expect(m.workouts[1].slots.find((s) => s.id === 'b-abs')!.variants).toEqual(['abs-free']);
     expect(m.exercises['abs-cable-b']).toBeDefined(); // old history stays readable
   });

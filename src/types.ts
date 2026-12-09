@@ -1,4 +1,4 @@
-export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'plate' | 'bodyweight' | 'assisted';
+export type Equipment = 'barbell' | 'smith' | 'dumbbell' | 'machine' | 'cable' | 'plate' | 'band' | 'bodyweight' | 'assisted';
 export type ExerciseKind = 'standard' | 'pullup' | 'complex' | 'giant' | 'free';
 export type BandLevel = 'thick' | 'medium' | 'thin' | 'none';
 export type Difficulty = 1 | 2 | 3 | 4 | 5;
@@ -17,6 +17,12 @@ export interface ExerciseDef {
   increment: number;
   perHand?: boolean;
   perLeg?: boolean;
+  /** Reps are counted per arm (one-arm exercises). */
+  perArm?: boolean;
+  /** Added by the user. */
+  custom?: boolean;
+  /** Starting scheme for an alternative that has never been done. */
+  scheme?: { sets: number; reps: number; repMin: number; repMax: number; weight?: number; band?: BandLevel };
   /** Barbell weight, used for plate loading per side. */
   barWeight?: number;
   muscles: Muscle[];
@@ -55,6 +61,10 @@ export interface ExerciseState {
   blocks: BlockTarget[];
   reasons: string[];
   pending?: PendingChoice;
+  /** The first session of an alternative: the weight was estimated. */
+  calibration?: boolean;
+  /** The user edited the prescription by hand. */
+  manual?: boolean;
   updatedAt?: string;
   sessions: number;
 }
@@ -63,6 +73,8 @@ export interface SlotDef {
   id: string;
   name: string;
   variants: string[];
+  /** Alternative's e1RM ≈ factor × the primary's (variants[0]) e1RM. Refined as both get logged. */
+  factors?: Record<string, number>;
   /** Free (abs) slots: what to prefill the first time. */
   freeDefaults?: { name: string; weight: number; reps: number; sets: number }[];
 }
@@ -116,6 +128,7 @@ export interface ExerciseLog {
   status: LogStatus;
   /** The prescription at the time of the workout. */
   targets: BlockTarget[];
+  calibration?: boolean;
   sets: SetLog[];
   free?: FreeItem[];
   difficulty?: Difficulty;

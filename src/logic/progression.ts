@@ -12,7 +12,9 @@ export type ProgressionMode =
   /** Assisted machine: progress = less counterweight. */
   | 'assist'
   /** Pull-ups with bands: progress = more reps, then a thinner band. */
-  | 'band';
+  | 'band'
+  /** No weight (resistance band, bodyweight): progress = more reps, up to the top of the range. */
+  | 'reps';
 
 export interface PerformedSet {
   weight: number;
@@ -23,6 +25,8 @@ export interface BlockOptions {
   increment: number;
   mode: ProgressionMode;
   protectedSession: boolean;
+  /** First session of an alternative: the weight used becomes the base and failures don't count. */
+  calibration?: boolean;
   perHand?: boolean;
 }
 
@@ -78,12 +82,12 @@ export function evaluateBlock(
   let weightShort = false;
   if (has && o.mode === 'load') {
     const used = Math.min(...performed.map((p) => p.weight));
-    if (used > t.weight + EPS) base = round2(used);
+    if (used > t.weight + EPS || (o.calibration && used < t.weight - EPS)) base = round2(used);
     else if (used < t.weight - EPS) weightShort = true;
   }
   if (has && o.mode === 'assist') {
     const used = Math.max(...performed.map((p) => p.weight));
-    if (used < t.weight - EPS) base = round2(used);
+    if (used < t.weight - EPS || (o.calibration && used > t.weight + EPS)) base = round2(used);
     else if (used > t.weight + EPS) weightShort = true;
   }
 
@@ -93,6 +97,12 @@ export function evaluateBlock(
   // Difficulty 5 or missed target reps: repeat, and reduce after two in a row.
   if (missed || difficulty === 5) {
     const why = missed ? 'היעד לא הושלם במלואו' : 'קושי 5, הגעת לכשל';
+    if (o.calibration) {
+      return {
+        next: { ...t, weight: base, failStreak: 0 },
+        reason: `${why}, אז חוזרים על אותו יעד. זה היה סשן כיול, ולכן זה לא נספר להורדת משקל.`,
+      };
+    }
     if (o.protectedSession) {
       return {
         next: { ...t },
@@ -103,7 +113,7 @@ export function evaluateBlock(
     if (streak < 2) {
       return { next: { ...t, failStreak: streak }, reason: `${why}, אז חוזרים על אותו יעד.` };
     }
-    if (o.mode === 'band') {
+    if (o.mode === 'band' || o.mode === 'reps') {
       const reps = Math.max(t.repMin, t.reps - 1);
       return {
         next: { ...t, reps, failStreak: 0 },
@@ -133,6 +143,12 @@ export function evaluateBlock(
   }
 
   if (allTop) {
+    if (o.mode === 'reps') {
+      return {
+        next: { ...t, reps: t.repMax, failStreak: 0 },
+        reason: `הגעת ל-${t.repMax} חזרות! נשארים כאן. כדי להמשיך להתקדם אפשר גומייה חזקה יותר או סט נוסף (בהגדרות).`,
+      };
+    }
     if (o.mode === 'band') {
       const band = t.band ?? 'none';
       if (band === 'none') {
@@ -185,7 +201,14 @@ export function evaluateBlock(
 export function modeFor(def: Pick<ExerciseDef, 'kind' | 'equipment'>): ProgressionMode {
   if (def.equipment === 'assisted') return 'assist';
   if (def.kind === 'pullup') return 'band';
+  if (def.equipment === 'band' || def.equipment === 'bodyweight') return 'reps';
   return 'load';
+}
+
+/** Exercises where weight is not tracked. */
+export function isWeightless(def: Pick<ExerciseDef, 'kind' | 'equipment'>): boolean {
+  const m = modeFor(def);
+  return m === 'band' || m === 'reps';
 }
 
 export interface ExerciseOutcome {
@@ -201,6 +224,7 @@ export function evaluateExercise(
   sets: SetLog[],
   difficulty: Difficulty | undefined,
   protectedSession: boolean,
+  calibration = false,
 ): ExerciseOutcome {
   const d: Difficulty = difficulty ?? 3;
   const mode = modeFor(def);
@@ -216,6 +240,7 @@ export function evaluateExercise(
       increment: def.increment,
       mode,
       protectedSession,
+      calibration,
       perHand: def.perHand,
     });
     next.push(o.next);
