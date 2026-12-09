@@ -598,3 +598,19 @@ input[type='date'].text-input { min-height: 48px; }
 .period-row .icon-btn { width: 30px; height: 30px; font-size: 11px; box-shadow: none; background: transparent; color: var(--pink-deep); }
 .nutri-row { display: flex; gap: 8px; }
 .nutri-row > * { flex: 1; }
+
+/* ---------- phase 5: progress ---------- */
+.tips-card { display: flex; flex-direction: column; gap: 10px; align-items: stretch; background: var(--butter-soft); box-shadow: none; }
+.tips-head { display: flex; justify-content: space-between; align-items: center; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.tips-head .card-title { margin: 0; }
+.tip { display: flex; gap: 10px; font-size: 14px; line-height: 1.55; }
+.tip-icon { flex: none; font-size: 18px; }
+.chart-card { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.select { appearance: auto; font-weight: 700; }
+.change-line { margin: 0; font-weight: 700; color: var(--pink-deep); }
+.empty-chart { padding: 18px 0; font-size: 14px; }
+.mini-label { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+.relation { margin: 2px 0 6px; font-size: 14px; line-height: 1.5; background: var(--bg); border-radius: 12px; padding: 8px 12px; }
+.links-intro { margin: 12px 4px 0; }
+.tabbar button span:last-child { white-space: nowrap; }
+.tips-card .mini-btn { align-self: flex-start; }

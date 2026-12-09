@@ -6,12 +6,13 @@ import { Home } from './screens/Home';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
 import { Body } from './screens/Body';
+import { Progress } from './screens/Progress';
 import { Onboarding } from './screens/Onboarding';
 import { WorkoutScreen } from './screens/WorkoutScreen';
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { SessionView } from './screens/SessionView';
 
-type Tab = 'home' | 'history' | 'body' | 'settings';
+type Tab = 'home' | 'history' | 'progress' | 'body' | 'settings';
 type View = { tab: Tab; session?: { id: string; fresh: boolean } };
 
 function Shell() {
@@ -41,6 +42,7 @@ function Shell() {
     <>
       {view.tab === 'home' && <Home onGoSettings={() => setView({ tab: 'settings' })} onGoBody={() => setView({ tab: 'body' })} />}
       {view.tab === 'body' && <Body />}
+      {view.tab === 'progress' && <Progress />}
       {view.tab === 'history' && <History onOpen={(id) => setView({ tab: 'history', session: { id, fresh: false } })} />}
       {view.tab === 'settings' && <Settings />}
       <nav className="tabbar">
@@ -48,6 +50,7 @@ function Shell() {
           [
             ['home', 'בית', '🏠'],
             ['history', 'היסטוריה', '📖'],
+            ['progress', 'התקדמות', '📈'],
             ['body', 'גוף', '🌱'],
             ['settings', 'הגדרות', '⚙️'],
           ] as const
