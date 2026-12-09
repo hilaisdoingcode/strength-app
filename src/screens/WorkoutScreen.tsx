@@ -48,11 +48,17 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
   };
 
   const firstPending = s.exercises.find((e) => e.status === 'pending');
+  const finished = s.exercises.filter((e) => e.status !== 'pending').length;
   const cyc = cycleOn(data.body.periods, toDay(new Date(s.startedAt)), data.body.periodEnds);
 
   return (
     <div className={`page with-bottom-bar w-${s.workoutId}`}>
       <Header title={`אימון ${s.workoutId} · ${wo.name}`} sub={minutes ? `${minutes} דקות מתחילת האימון` : 'האימון התחיל'} />
+
+      <div className="wo-progress" aria-label={`${finished} מתוך ${s.exercises.length} תרגילים`}>
+        <div className="wo-bar"><div className="wo-fill" style={{ width: `${(finished / s.exercises.length) * 100}%` }} /></div>
+        <span>{finished} / {s.exercises.length}</span>
+      </div>
 
       {cyc && (cyc.protected || cyc.phase === 'follicular') && <p className="phase-line soft-box">🌸 {phaseNote(cyc)}</p>}
 
@@ -98,7 +104,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
 
       <div className="bottom-bar">
         {firstPending && (
-          <button className="btn secondary grow" onClick={() => open(firstPending.slotId)}>
+          <button className="btn primary grow" onClick={() => open(firstPending.slotId)}>
             לתרגיל הבא
           </button>
         )}

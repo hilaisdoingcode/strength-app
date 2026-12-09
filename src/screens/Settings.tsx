@@ -6,6 +6,7 @@ import { lastBefore, nextWorkout } from '../logic/rotation';
 import { Header, Segmented } from '../components/ui';
 import { ProgramList } from '../components/ProgramList';
 import { APP_VERSION } from '../version';
+import { Help } from '../components/Help';
 import type { WorkoutId } from '../types';
 
 export function Settings() {
@@ -88,6 +89,11 @@ export function Settings() {
         <h2 className="section-title">התוכנית</h2>
         <p className="muted small">לחיצה על תרגיל פותחת את היעד הבא שלו: סטים, חזרות, משקל, טווח חזרות וקפיצת משקל. השינויים נשמרים מיד.</p>
         <ProgramList />
+      </section>
+
+      <section>
+        <h2 className="section-title">איך משתמשים</h2>
+        <Help />
       </section>
 
       <section>

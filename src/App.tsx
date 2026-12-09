@@ -7,6 +7,7 @@ import { History } from './screens/History';
 import { Settings } from './screens/Settings';
 import { Body } from './screens/Body';
 import { Progress } from './screens/Progress';
+import { TabIcon } from './components/TabIcon';
 import { Onboarding } from './screens/Onboarding';
 import { WorkoutScreen } from './screens/WorkoutScreen';
 import { ExerciseScreen } from './screens/ExerciseScreen';
@@ -48,15 +49,15 @@ function Shell() {
       <nav className="tabbar">
         {(
           [
-            ['home', 'בית', '🏠'],
-            ['history', 'היסטוריה', '📖'],
-            ['progress', 'התקדמות', '📈'],
-            ['body', 'גוף', '🌱'],
-            ['settings', 'הגדרות', '⚙️'],
+            ['home', 'בית'],
+            ['history', 'היסטוריה'],
+            ['progress', 'התקדמות'],
+            ['body', 'גוף'],
+            ['settings', 'הגדרות'],
           ] as const
-        ).map(([tab, label, icon]) => (
+        ).map(([tab, label]) => (
           <button key={tab} className={view.tab === tab ? 'on' : ''} onClick={() => setView({ tab })}>
-            <span className="tab-icon">{icon}</span>
+            <span className="tab-icon"><TabIcon name={tab} /></span>
             <span>{label}</span>
           </button>
         ))}

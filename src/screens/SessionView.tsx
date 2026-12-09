@@ -4,6 +4,7 @@ import { blockLabel, DIFFICULTY_LABELS, fmtDayName, targetText } from '../logic/
 import { describeSets, lastLogFor } from '../logic/records';
 import { ExerciseEditor } from '../components/ExerciseEditor';
 import { Header, Sheet, Stepper } from '../components/ui';
+import { Petals } from '../components/Petals';
 
 export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; fresh?: boolean; onClose: () => void }) {
   const { data, addSession } = useStore();
@@ -19,17 +20,13 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
 
   return (
     <div className={`page with-bottom-bar w-${s.workoutId}`}>
+      {fresh && <Petals />}
       <Header title={fresh ? 'כל הכבוד! 🌸' : `אימון ${s.workoutId} · ${wo.name}`} sub={fmtDayName(s.startedAt)} onBack={fresh ? undefined : onClose} />
 
       <div className="card stats">
         <div><strong>{minutes}</strong><span>דקות</span></div>
         <div><strong>{done.length}</strong><span>תרגילים</span></div>
         <div><strong>{sets}</strong><span>סטים</span></div>
-      </div>
-
-      <div className="card kcal-card">
-        <Stepper value={s.kcal ?? 0} step={10} label="🔥 קלוריות שנשרפו (מהשעון, לא חובה)" onChange={(v) => addSession({ ...s, kcal: v > 0 ? v : undefined })} />
-        {s.protected && <p className="muted small-text">🌸 האימון היה בחלון שלפני/בזמן מחזור, אז תוצאה חלשה לא הורידה משקל.</p>}
       </div>
 
       {prs.length > 0 && (
@@ -78,6 +75,11 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
           </div>
         );
       })}
+
+      <div className="card kcal-card">
+        <Stepper value={s.kcal ?? 0} step={10} label="🔥 קלוריות שנשרפו (מהשעון, לא חובה)" onChange={(v) => addSession({ ...s, kcal: v > 0 ? v : undefined })} />
+        {s.protected && <p className="muted small-text">🌸 האימון היה בחלון שלפני/בזמן מחזור, אז תוצאה חלשה לא הורידה משקל.</p>}
+      </div>
 
       {skipped.length > 0 && (
         <p className="muted center">דולגו: {skipped.map((e) => data.program.exercises[e.exerciseId].name).join(', ')}</p>

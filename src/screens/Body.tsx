@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { Header, Sheet, Stepper } from '../components/ui';
 import { LineChart } from '../components/LineChart';
 import { CardioSheet } from '../components/CardioSheet';
+import { CycleButtons } from '../components/CycleButtons';
 import { cardioLabel, daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
 import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
 import { fmtNum } from '../logic/format';
@@ -16,9 +17,9 @@ export function Body() {
   return (
     <div className="page">
       <Header title="גוף" />
+      <CycleCard />
       <WeightCard />
       <MeasureCard />
-      <CycleCard />
       <CaloriesCard />
       <CardioCard />
     </div>
@@ -211,8 +212,9 @@ function CycleCard() {
       {cyc ? (
         <p className="phase-line">{phaseNote(cyc)}</p>
       ) : (
-        <p className="muted">עוד אין תאריכים. הוסיפי את תאריך ההתחלה של המחזור האחרון (ואם את זוכרת, גם של הקודמים).</p>
+        <p className="muted">עוד אין תאריכים. אפשר ללחוץ על הכפתור כשהמחזור מתחיל, או להוסיף את תאריך ההתחלה של המחזור האחרון (ואם את זוכרת, גם של הקודמים).</p>
       )}
+      <CycleButtons />
       {periods.length > 0 && (
         <p className="muted small-text">
           אורך מחזור ממוצע: {len} ימים{periods.length < 2 ? ' (ברירת מחדל עד שיהיו עוד נתונים)' : ''} · ימי מחזור: {plen}

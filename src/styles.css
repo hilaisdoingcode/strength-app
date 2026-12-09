@@ -191,8 +191,10 @@ section { display: flex; flex-direction: column; gap: 6px; }
   padding: 4px 0;
 }
 .tabbar button.on { color: var(--pink-deep); font-weight: 800; }
-.tab-icon { font-size: 22px; filter: grayscale(0.7); opacity: 0.75; transition: transform 0.2s ease; }
-.tabbar button.on .tab-icon { filter: none; opacity: 1; transform: translateY(-2px) scale(1.08); }
+.tab-icon { display: grid; place-items: center; width: 46px; height: 30px; border-radius: 999px; transition: background 0.25s ease, transform 0.2s ease; }
+.tab-svg { width: 23px; height: 23px; }
+.tabbar button.on .tab-icon { background: var(--pink-soft); transform: translateY(-1px); }
+.tabbar button.on .tab-svg { stroke-width: 2.2; }
 
 /* ---------- home ---------- */
 .home-head { padding: 12px 4px 0; }
@@ -587,7 +589,7 @@ input[type='date'].text-input { min-height: 48px; }
 .cardio-row { display: flex; justify-content: space-between; gap: 8px; background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--text); cursor: pointer; text-align: start; }
 .cardio-row .muted { font-size: 13px; }
 .hist-card.cardio .hero-letter { background: var(--sky-soft, #e3f1fb); }
-.kcal-card { display: flex; flex-direction: column; gap: 8px; }
+.kcal-card { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .cycle-btns { display: flex; gap: 8px; }
 .cycle-btns .btn { flex: 1; }
 .period-rows { display: flex; flex-direction: column; gap: 6px; }
@@ -614,3 +616,28 @@ input[type='date'].text-input { min-height: 48px; }
 .links-intro { margin: 12px 4px 0; }
 .tabbar button span:last-child { white-space: nowrap; }
 .tips-card .mini-btn { align-self: flex-start; }
+
+/* ---------- phase 6: polish ---------- */
+.wo-progress { display: flex; align-items: center; gap: 10px; margin: 0 4px 12px; font-size: 13px; font-weight: 700; color: var(--accent-deep); }
+.wo-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.wo-fill { height: 100%; border-radius: 999px; background: var(--accent-strong); transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.month-head { font-size: 14px; font-weight: 800; color: var(--pink-deep); margin: 10px 6px 0; }
+.month-head:first-child { margin-top: 0; }
+.help { display: flex; flex-direction: column; gap: 8px; }
+.help-item { padding: 0; }
+.help-item summary { padding: 14px 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item summary::after { content: '﹀'; float: inline-end; color: var(--muted); font-size: 12px; }
+.help-item[open] summary::after { content: '︿'; }
+.help-item p { margin: 0; padding: 0 16px 14px; font-size: 14px; line-height: 1.6; color: var(--text); }
+.petals { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+.petals span { position: absolute; top: -40px; animation: petal-fall ease-in forwards; opacity: 0; }
+@keyframes petal-fall {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(105vh) rotate(260deg); opacity: 0; }
+}
+.card, .chip, .icon-btn, .mini-btn, .variant-btn, .hist-card { -webkit-tap-highlight-color: transparent; }
+.hist-card:active, .variant-btn:active, .cardio-row:active { transform: scale(0.985); }
+.hist-card, .variant-btn, .cardio-row { transition: transform 0.12s ease; }
