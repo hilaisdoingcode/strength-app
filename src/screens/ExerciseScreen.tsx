@@ -7,7 +7,8 @@ import { hasProgress, lastFreeSets, makeLog, resolveGraduation, type GraduationC
 import { Header, Segmented, Stepper } from '../components/ui';
 import { PlatesLine } from '../components/ExerciseEditor';
 
-const ABS_SUGGESTIONS = ['כפיפות בטן בפולי', 'כפיפות בטן','פלאנק (שניות)', 'הרמות רגליים', 'בטן אופניים', 'דד באג', 'רוסיאן טוויסט', 'מספריים'];
+const CABLE_ABS = 'כפיפות בטן בפולי';
+const ABS_SUGGESTIONS = [CABLE_ABS, 'כפיפות בטן', 'פלאנק (שניות)', 'הרמות רגליים', 'בטן אופניים', 'דד באג', 'רוסיאן טוויסט', 'מספריים'];
 
 export function ExerciseScreen() {
   const { data, patch, get } = useStore();
@@ -328,6 +329,27 @@ function FreeAbs({
     });
   const newSet = (weight: number, reps: number): SetLog => ({ id: uid(), kind: 'work', weight, reps, done: false });
 
+  // Quick-add: the cable crunch is always offered (optional), plus recently used abs exercises.
+  const present = new Set(items.map((x) => x.name.trim()));
+  const recent: string[] = [];
+  for (let i = history.length - 1; i >= 0 && recent.length < 4; i--) {
+    for (const e of history[i].exercises) for (const f of e.free ?? []) {
+      const n = f.name.trim();
+      if (n && !recent.includes(n) && f.sets.some((s) => s.done)) recent.push(n);
+    }
+  }
+  const quick = [CABLE_ABS, ...recent.filter((n) => n !== CABLE_ABS)].filter((n) => !present.has(n)).slice(0, 4);
+  const addNamed = (name: string) => {
+    const prev = lastFreeSets(name, history);
+    const weight = name === CABLE_ABS ? 50 : 0;
+    setItems((xs) => [
+      ...xs,
+      prev
+        ? { ...prev, id: uid(), name }
+        : { id: uid(), name, weighted: weight > 0, sets: [newSet(weight, 15), newSet(weight, 15), newSet(weight, 15)] },
+    ]);
+  };
+
   const rename = (it: FreeItem, name: string) => {
     const prev = it.sets.some((s) => s.done) ? null : lastFreeSets(name, history);
     setItem(it.id, (x) => (prev ? { ...x, name, weighted: prev.weighted, sets: prev.sets } : { ...x, name }));
@@ -385,11 +407,23 @@ function FreeAbs({
           </button>
         </div>
       ))}
+      {quick.length > 0 && (
+        <div className="quick-add">
+          <span className="editor-label">הוספה מהירה</span>
+          <div className="chips">
+            {quick.map((name) => (
+              <button key={name} className="chip add" onClick={() => addNamed(name)}>
+                + {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <button
         className="btn secondary"
         onClick={() => setItems((xs) => [...xs, { id: uid(), name: '', sets: [newSet(0, 15), newSet(0, 15), newSet(0, 15)] }])}
       >
-        + תרגיל בטן
+        + תרגיל בטן אחר
       </button>
     </div>
   );
