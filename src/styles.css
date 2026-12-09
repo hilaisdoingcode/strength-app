@@ -1,16 +1,16 @@
 /* ---------- palette: plum, berry, cream-lime, soft pinks ---------- */
 :root {
-  --bg: #F7FFE2;
+  --bg: #FFFBEE;
   --card: #ffffff;
   --text: #3a0a2a;
   --muted: #86707f;
-  --line: #ebe7d6;
-  --field: #fbfcf4;
+  --line: #efe5d3;
+  --field: #fffdf6;
 
   /* brand */
   --plum: #540036;
   --berry: #8F1563;
-  --cream: #F7FFE2;
+  --cream: #FFFBEE;
 
   /* rose: the general accent */
   --pink: #d27fa4;
@@ -49,10 +49,10 @@
   -webkit-text-size-adjust: 100%;
 }
 
-/* A: berry · B: plum · C: rose */
-.w-A { --accent: #c45a8f; --accent-soft: #f6dde9; --accent-deep: var(--berry); --accent-strong: var(--berry); --on-accent: #fff; }
-.w-B { --accent: #8a4f74; --accent-soft: #efe2ea; --accent-deep: var(--plum); --accent-strong: var(--plum); --on-accent: var(--cream); }
-.w-C { --accent: #e3a2bf; --accent-soft: #fce9f1; --accent-deep: #a8336b; --accent-strong: #cf6f9b; --on-accent: #fff; }
+/* A: berry · B: plum · C: coral (clearly different from each other) */
+.w-A { --accent: #b02e74; --accent-soft: #f3c3dc; --accent-deep: var(--berry); --accent-strong: var(--berry); --on-accent: #fff; }
+.w-B { --accent: #5e1745; --accent-soft: #e3cbdc; --accent-deep: var(--plum); --accent-strong: var(--plum); --on-accent: var(--cream); }
+.w-C { --accent: #e07a5f; --accent-soft: #fbd9c9; --accent-deep: #a3402a; --accent-strong: #d4664a; --on-accent: #fff; }
 
 * { box-sizing: border-box; }
 
@@ -185,7 +185,7 @@ section { display: flex; flex-direction: column; gap: 6px; }
   display: flex;
   justify-content: space-around;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 6px);
-  background: rgba(247, 255, 226, 0.92);
+  background: rgba(255, 251, 238, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
