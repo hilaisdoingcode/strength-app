@@ -4,13 +4,25 @@ import { blockLabel, DIFFICULTY_LABELS, fmtDayName, targetText } from '../logic/
 import { describeSets, lastLogFor } from '../logic/records';
 import { ExerciseEditor } from '../components/ExerciseEditor';
 import { Header, Sheet, Stepper } from '../components/ui';
-import { Petals } from '../components/Petals';
+import { Glitter } from '../components/Glitter';
+import { EditSession } from './EditSession';
+import { deleteSession } from '../logic/session';
 
 export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; fresh?: boolean; onClose: () => void }) {
-  const { data, addSession } = useStore();
+  const { data, get, patch, addSession, removeSession } = useStore();
   const [editing, setEditing] = useState<string | null>(null);
+  const [editAll, setEditAll] = useState(false);
   const s = data.sessions.find((x) => x.id === sessionId);
   if (!s) return null;
+  if (editAll) return <EditSession session={s} onDone={() => setEditAll(false)} />;
+
+  const remove = () => {
+    if (!confirm('למחוק את האימון הזה? אי אפשר לבטל את המחיקה.')) return;
+    const r = deleteSession(get(), s.id);
+    removeSession(s.id);
+    patch({ states: r.states, meta: r.meta });
+    onClose();
+  };
   const wo = data.program.workouts.find((w) => w.id === s.workoutId)!;
   const minutes = s.endedAt ? Math.round((new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()) / 60000) : 0;
   const done = s.exercises.filter((e) => e.status === 'done');
@@ -20,7 +32,7 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
 
   return (
     <div className={`page with-bottom-bar w-${s.workoutId}`}>
-      {fresh && <Petals />}
+      {fresh && <Glitter />}
       <Header title={fresh ? 'כל הכבוד! 🌸' : `אימון ${s.workoutId} · ${wo.name}`} sub={fmtDayName(s.startedAt)} onBack={fresh ? undefined : onClose} />
 
       <div className="card stats">
@@ -79,6 +91,11 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
       <div className="card kcal-card">
         <Stepper value={s.kcal ?? 0} step={10} label="🔥 קלוריות שנשרפו (מהשעון, לא חובה)" onChange={(v) => addSession({ ...s, kcal: v > 0 ? v : undefined })} />
         {s.protected && <p className="muted small-text">🌸 האימון היה בחלון שלפני/בזמן מחזור, אז תוצאה חלשה לא הורידה משקל.</p>}
+      </div>
+
+      <div className="session-actions">
+        <button className="btn soft small" onClick={() => setEditAll(true)}>✎ עריכת האימון</button>
+        <button className="btn ghost small danger" onClick={remove}>🗑 מחיקת האימון</button>
       </div>
 
       {skipped.length > 0 && (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AppData, Session } from '../types';
 import { migrateProgram, seedProgram, seedStates } from '../data/program';
-import { finishSession, resolveGraduation, startSession } from './session';
+import { deleteSession, finishSession, resolveGraduation, startSession, updateSavedSession } from './session';
 import { nextWorkout } from './rotation';
 
 const fresh = (): AppData => ({
@@ -150,5 +150,70 @@ describe('cycle-protected sessions', () => {
       d.sessions = [...d.sessions, r.session];
     }
     expect(d.states['rdl-barbell'].blocks[0]).toMatchObject({ weight: 52.5, failStreak: 0 });
+  });
+});
+
+describe('deleting and editing a saved workout', () => {
+  const finish = (d: AppData, s: Session) => {
+    d.active = s;
+    const r = finishSession(d);
+    d.states = r.states;
+    d.meta = r.meta;
+    d.sessions = [...d.sessions, r.session];
+    d.active = null;
+    return r.session;
+  };
+
+  it('deleting the latest workout restores the previous target and the rotation', () => {
+    const d = fresh();
+    const s1 = finish(d, doAll(startSession(d, 'A'), 'a-rdl', 12, 2));
+    expect(d.states['rdl-barbell'].blocks[0].weight).toBe(55);
+    const r = deleteSession(d, s1.id);
+    expect(r.sessions).toHaveLength(0);
+    expect(r.states['rdl-barbell'].blocks[0]).toMatchObject({ weight: 52.5, reps: 10 });
+    expect(r.states['rdl-barbell'].sessions).toBe(0);
+    expect(r.meta.lastWorkoutId).toBeUndefined();
+  });
+
+  it('deleting an older workout leaves the current target alone', () => {
+    const d = fresh();
+    const s1 = finish(d, doAll(startSession(d, 'A'), 'a-rdl', 12, 2));
+    finish(d, doAll(startSession(d, 'A', new Date(Date.now() + 3600_000)), 'a-rdl', undefined, 4));
+    const before = d.states['rdl-barbell'];
+    const r = deleteSession(d, s1.id);
+    expect(r.states['rdl-barbell']).toBe(before);
+    expect(r.meta.lastWorkoutId).toBe('A');
+  });
+
+  it('editing the latest workout recalculates the next target', () => {
+    const d = fresh();
+    const s1 = finish(d, doAll(startSession(d, 'A'), 'a-rdl', 12, 2));
+    expect(d.states['rdl-barbell'].blocks[0].weight).toBe(55);
+    // Oops: it was actually difficulty 4
+    const edited = { ...s1, exercises: s1.exercises.map((e) => (e.slotId === 'a-rdl' ? { ...e, difficulty: 4 as const } : e)) };
+    const r = updateSavedSession(d, edited);
+    expect(r.states['rdl-barbell'].blocks[0]).toMatchObject({ weight: 52.5, reps: 10 });
+    expect(r.session.exercises.find((e) => e.slotId === 'a-rdl')!.result!.next[0].weight).toBe(52.5);
+  });
+
+  it('un-ticking every set of an exercise removes it and restores its target', () => {
+    const d = fresh();
+    const s1 = finish(d, doAll(startSession(d, 'A'), 'a-rdl', 12, 2));
+    const edited = {
+      ...s1,
+      exercises: s1.exercises.map((e) => (e.slotId === 'a-rdl' ? { ...e, sets: e.sets.map((x) => ({ ...x, done: false })) } : e)),
+    };
+    const r = updateSavedSession(d, edited);
+    expect(r.session.exercises.find((e) => e.slotId === 'a-rdl')!.status).toBe('skipped');
+    expect(r.states['rdl-barbell'].blocks[0].weight).toBe(52.5);
+  });
+
+  it('editing an older workout does not change the current target', () => {
+    const d = fresh();
+    const s1 = finish(d, doAll(startSession(d, 'A'), 'a-rdl', 12, 2));
+    finish(d, doAll(startSession(d, 'A', new Date(Date.now() + 3600_000)), 'a-rdl', undefined, 2));
+    const cur = d.states['rdl-barbell'];
+    const r = updateSavedSession(d, { ...s1, exercises: s1.exercises.map((e) => ({ ...e, difficulty: 5 as const })) });
+    expect(r.states['rdl-barbell']).toBe(cur);
   });
 });

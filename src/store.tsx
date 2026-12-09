@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppData, Session } from './types';
-import { kvSet, loadAll, putSession, saveAll, type KvKey } from './data/db';
+import { deleteSessionDb, kvSet, loadAll, putSession, saveAll, type KvKey } from './data/db';
 
 type Patch = Partial<Pick<AppData, KvKey>>;
 
@@ -11,6 +11,7 @@ interface Store {
   /** Always the latest data (safe inside event handlers). */
   get: () => AppData;
   addSession: (s: Session) => void;
+  removeSession: (id: string) => void;
   replaceAll: (d: AppData) => Promise<void>;
 }
 
@@ -45,6 +46,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void putSession(s);
   }, []);
 
+  const removeSession = useCallback((id: string) => {
+    const cur = ref.current!;
+    const next = { ...cur, sessions: cur.sessions.filter((x) => x.id !== id) };
+    ref.current = next;
+    setData(next);
+    void deleteSessionDb(id);
+  }, []);
+
   const replaceAll = useCallback(async (d: AppData) => {
     await saveAll(d);
     ref.current = d;
@@ -53,7 +62,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const get = useCallback(() => ref.current!, []);
 
-  const value = useMemo(() => (data ? { data, patch, get, addSession, replaceAll } : null), [data, patch, get, addSession, replaceAll]);
+  const value = useMemo(() => (data ? { data, patch, get, addSession, removeSession, replaceAll } : null), [data, patch, get, addSession, removeSession, replaceAll]);
 
   if (error) return <div className="loading">שגיאה בטעינת הנתונים: {error}</div>;
   if (!value) return <div className="loading">טוען…</div>;

@@ -221,7 +221,7 @@ export function ExerciseScreen() {
   );
 }
 
-function setLabel(def: ExerciseDef, log: ExerciseLog, set: SetLog, work: SetLog[]): string {
+export function setLabel(def: ExerciseDef, log: ExerciseLog, set: SetLog, work: SetLog[]): string {
   if (set.kind === 'warmup') return 'חימום';
   if (set.kind === 'finisher') return def.finisher?.label ?? 'פינישר';
   const word = def.kind === 'complex' || def.kind === 'giant' ? 'סבב' : 'סט';
@@ -242,7 +242,7 @@ function CheckBtn({ done, onClick }: { done: boolean; onClick: () => void }) {
   );
 }
 
-function SetRow({ def, set, label, onChange }: { def: ExerciseDef; set: SetLog; label: string; onChange: (p: Partial<SetLog>) => void }) {
+export function SetRow({ def, set, label, onChange }: { def: ExerciseDef; set: SetLog; label: string; onChange: (p: Partial<SetLog>) => void }) {
   const toggle = () => onChange({ done: !set.done });
   const repsLabel = `חזרות${repsUnit(def)}`;
   const weightLabel = def.equipment === 'assisted' ? 'סיוע (ק״ג)' : def.perHand ? 'ק״ג לכל יד' : 'ק״ג';
@@ -311,7 +311,7 @@ function SetRow({ def, set, label, onChange }: { def: ExerciseDef; set: SetLog; 
   );
 }
 
-function FreeAbs({
+export function FreeAbs({
   log,
   updateLog,
   history,

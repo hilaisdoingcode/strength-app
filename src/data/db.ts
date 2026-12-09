@@ -30,6 +30,10 @@ export async function putSession(s: Session) {
   await (await db()).put('sessions', s);
 }
 
+export async function deleteSessionDb(id: string) {
+  await (await db()).delete('sessions', id);
+}
+
 export async function loadAll(): Promise<AppData> {
   const d = await db();
   const [program, states, meta, active, body, sessions] = await Promise.all([

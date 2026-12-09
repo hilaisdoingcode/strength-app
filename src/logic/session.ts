@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { uid } from './format';
 import { evaluateExercise } from './progression';
-import { personalRecords, statsOf } from './records';
+import { lastLogFor, personalRecords, statsOf } from './records';
 import { estimateState, needsEstimate, refinedFactor } from './calibration';
 import { cycleOn, toDay } from './cycle';
 
@@ -200,4 +200,82 @@ export function resolveGraduation(state: ExerciseState, choice: GraduationChoice
     reason = 'נשארים עוד קצת עם הגומייה הדקה.';
   }
   return { ...state, blocks, pending: undefined, reasons: [reason] };
+}
+
+const isLatestFor = (sessions: Session[], sessionId: string, exerciseId: string) =>
+  lastLogFor(sessions, exerciseId)?.session.id === sessionId;
+
+/** The prescription an exercise had before this log, restored. */
+function revertState(prev: ExerciseState | undefined, log: ExerciseLog, now: Date, reason: string): ExerciseState {
+  return {
+    blocks: log.targets.map((b) => ({ ...b })),
+    reasons: [reason],
+    pending: prev?.pending,
+    calibration: log.calibration || undefined,
+    updatedAt: now.toISOString(),
+    sessions: Math.max(0, (prev?.sessions ?? 1) - 1),
+  };
+}
+
+/**
+ * Delete a saved workout. Exercises whose latest session this was go back to the target they had
+ * before it; if later workouts exist for an exercise, its target is left alone.
+ */
+export function deleteSession(
+  data: AppData,
+  sessionId: string,
+  now = new Date(),
+): { sessions: Session[]; states: Record<string, ExerciseState>; meta: Meta } {
+  const s = data.sessions.find((x) => x.id === sessionId);
+  if (!s) return { sessions: data.sessions, states: data.states, meta: data.meta };
+  const states = { ...data.states };
+  for (const log of s.exercises) {
+    const def = data.program.exercises[log.exerciseId];
+    if (log.status !== 'done' || !def || def.kind === 'free' || !log.targets.length) continue;
+    if (!isLatestFor(data.sessions, s.id, def.id)) continue;
+    states[def.id] = revertState(states[def.id], log, now, 'האימון נמחק, אז היעד חזר להיות מה שהיה לפניו.');
+  }
+  const sessions = data.sessions.filter((x) => x.id !== sessionId);
+  const wasLast = data.sessions[data.sessions.length - 1]?.id === sessionId;
+  const meta = wasLast ? { ...data.meta, lastWorkoutId: sessions[sessions.length - 1]?.workoutId } : data.meta;
+  return { sessions, states, meta };
+}
+
+/**
+ * Save changes to a finished workout (sets, difficulty, notes). For exercises whose latest session
+ * this is, the next target is recalculated from the corrected numbers.
+ */
+export function updateSavedSession(
+  data: AppData,
+  edited: Session,
+  now = new Date(),
+): { session: Session; states: Record<string, ExerciseState> } {
+  const states = { ...data.states };
+  const before = data.sessions.filter((x) => x.startedAt < edited.startedAt && x.id !== edited.id);
+  const exercises = edited.exercises.map((log): ExerciseLog => {
+    const def = data.program.exercises[log.exerciseId];
+    if (!def) return log;
+    const latest = isLatestFor(data.sessions, edited.id, def.id);
+    if (!hasProgress(log)) {
+      if (log.status === 'done' && latest && def.kind !== 'free' && log.targets.length) {
+        states[def.id] = revertState(states[def.id], log, now, 'התרגיל הוסר מהאימון, אז היעד חזר להיות מה שהיה לפניו.');
+      }
+      return { ...log, status: 'skipped', result: undefined };
+    }
+    const done: ExerciseLog = { ...log, status: 'done' };
+    if (def.kind === 'free') return done;
+    const prs = personalRecords(def, done, before);
+    if (!latest) return { ...done, result: done.result ? { ...done.result, prs } : undefined };
+    const prev = states[def.id];
+    const o = evaluateExercise(def, log.targets, log.sets, log.difficulty, edited.protected, !!log.calibration);
+    states[def.id] = {
+      blocks: o.next,
+      reasons: o.reasons,
+      pending: o.pending ?? prev?.pending,
+      updatedAt: now.toISOString(),
+      sessions: prev?.sessions ?? 1,
+    };
+    return { ...done, result: { next: o.next, reasons: o.reasons, prs } };
+  });
+  return { session: { ...edited, exercises }, states };
 }
