@@ -12,7 +12,7 @@ const fresh = (): AppData => ({
   sessions: [],
   active: null,
   meta: { installedAt: '2026-01-01T00:00:00Z', onboarded: true, lastVariant: {} },
-  body: { periods: [], weights: [], measurements: [], cardio: [], intake: [] },
+  body: { periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [] },
 });
 const slotOf = (p: Program, id: string) => p.workouts.flatMap((w) => w.slots).find((s) => s.id === id)!;
 

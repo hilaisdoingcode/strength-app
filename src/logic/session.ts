@@ -99,7 +99,7 @@ export function lastFreeSets(name: string, sessions: Session[]): FreeItem | null
 
 export function startSession(data: AppData, workoutId: WorkoutId, now = new Date()): Session {
   const wo = data.program.workouts.find((w) => w.id === workoutId)!;
-  const cyc = cycleOn(data.body?.periods ?? [], toDay(now));
+  const cyc = cycleOn(data.body?.periods ?? [], toDay(now), data.body?.periodEnds);
   return {
     id: uid(),
     workoutId,

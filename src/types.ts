@@ -186,11 +186,13 @@ export interface CardioLog {
 /** Everything outside the strength program. Dates are local 'YYYY-MM-DD'. */
 export interface Body {
   periods: string[];
+  /** Last day of each period, keyed by its start date. */
+  periodEnds: Record<string, string>;
   weights: { date: string; kg: number }[];
   measurements: Measurement[];
   cardio: CardioLog[];
-  /** Calories eaten per day (typed in from Lose It!). */
-  intake: { date: string; kcal: number }[];
+  /** Calories and protein (g) eaten per day (typed in from Lose It!). */
+  intake: { date: string; kcal?: number; protein?: number }[];
 }
 
 export interface AppData {

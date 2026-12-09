@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, averageCycleLength, cycleOn, daysBetween, DEFAULT_CYCLE, normalizePeriods, toDay } from './cycle';
+import { addDays, averageCycleLength, averagePeriodLength, cycleOn, daysBetween, DEFAULT_CYCLE, normalizePeriods, periodDays, toDay } from './cycle';
 
 describe('date helpers', () => {
   it('counts calendar days across months and years', () => {
@@ -76,5 +76,43 @@ describe('phase and protected window (28-day cycle)', () => {
     const p = ['2026-01-01', '2026-01-25', '2026-02-18']; // 24-day cycles
     expect(cycleOn(p, addDays('2026-02-18', 18 - 1))).toMatchObject({ phase: 'pre', protected: true });
     expect(cycleOn(p, addDays('2026-02-18', 17 - 1))).toMatchObject({ phase: 'luteal', protected: false });
+  });
+});
+
+describe('period end', () => {
+  it('period length is start to end, inclusive', () => {
+    expect(periodDays('2026-03-01', { '2026-03-01': '2026-03-04' })).toBe(4);
+    expect(periodDays('2026-03-01', {})).toBeNull();
+    // An impossible end (typo) is ignored
+    expect(periodDays('2026-03-01', { '2026-03-01': '2026-03-25' })).toBeNull();
+  });
+
+  it('average period length from marked ends, default 5', () => {
+    expect(averagePeriodLength(['2026-01-01'])).toBe(5);
+    expect(averagePeriodLength(['2026-01-01', '2026-01-29'], { '2026-01-01': '2026-01-03', '2026-01-29': '2026-02-01' })).toBe(4);
+  });
+
+  it('a marked end ends the period (and its protection) right after', () => {
+    const ends = { '2026-03-01': '2026-03-03' };
+    expect(cycleOn(['2026-03-01'], '2026-03-03', ends)).toMatchObject({ phase: 'period', protected: true, endMarked: true, periodLength: 3 });
+    expect(cycleOn(['2026-03-01'], '2026-03-04', ends)).toMatchObject({ phase: 'follicular', protected: false });
+  });
+
+  it('before the end is marked, the average of past periods is used', () => {
+    const periods = ['2026-02-01', '2026-03-01'];
+    const ends = { '2026-02-01': '2026-02-04' }; // 4 days
+    expect(cycleOn(periods, '2026-03-04', ends)).toMatchObject({ phase: 'period', endMarked: false, periodLength: 4 });
+    expect(cycleOn(periods, '2026-03-05', ends)).toMatchObject({ phase: 'follicular', protected: false });
+  });
+
+  it('with no ends marked at all, days 1–5 are the period', () => {
+    expect(cycleOn(['2026-03-01'], '2026-03-05')).toMatchObject({ phase: 'period', periodLength: 5 });
+    expect(cycleOn(['2026-03-01'], '2026-03-06')).toMatchObject({ phase: 'follicular' });
+  });
+
+  it('an end marked later is not known on an earlier day', () => {
+    const ends = { '2026-03-01': '2026-03-03' };
+    // On day 2 the end wasn't marked yet → default 5 days, still the period
+    expect(cycleOn(['2026-03-01'], '2026-03-02', ends)).toMatchObject({ endMarked: false, periodLength: 5 });
   });
 });

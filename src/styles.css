@@ -588,3 +588,13 @@ input[type='date'].text-input { min-height: 48px; }
 .cardio-row .muted { font-size: 13px; }
 .hist-card.cardio .hero-letter { background: var(--sky-soft, #e3f1fb); }
 .kcal-card { display: flex; flex-direction: column; gap: 8px; }
+.cycle-btns { display: flex; gap: 8px; }
+.cycle-btns .btn { flex: 1; }
+.period-rows { display: flex; flex-direction: column; gap: 6px; }
+.period-row { display: flex; align-items: center; gap: 8px; background: var(--pink-soft); border-radius: 14px; padding: 6px 10px; flex-wrap: wrap; }
+.pr-dates { flex: 1; color: var(--pink-deep); font-size: 14px; }
+.pr-edit { display: flex; gap: 6px; align-items: center; width: 100%; order: 3; }
+.pr-edit .text-input { flex: 1; min-height: 40px; }
+.period-row .icon-btn { width: 30px; height: 30px; font-size: 11px; box-shadow: none; background: transparent; color: var(--pink-deep); }
+.nutri-row { display: flex; gap: 8px; }
+.nutri-row > * { flex: 1; }

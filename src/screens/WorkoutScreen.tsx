@@ -48,7 +48,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
   };
 
   const firstPending = s.exercises.find((e) => e.status === 'pending');
-  const cyc = cycleOn(data.body.periods, toDay(new Date(s.startedAt)));
+  const cyc = cycleOn(data.body.periods, toDay(new Date(s.startedAt)), data.body.periodEnds);
 
   return (
     <div className={`page with-bottom-bar w-${s.workoutId}`}>

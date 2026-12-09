@@ -16,11 +16,26 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
   const [cardio, setCardio] = useState(false);
   const today = toDay();
   const periods = data.body.periods;
-  const cyc = cycleOn(periods, today);
+  const ends = data.body.periodEnds;
+  const cyc = cycleOn(periods, today, ends);
   const startedToday = periods.includes(today);
   const togglePeriod = () => {
     const body = get().body;
-    patch({ body: { ...body, periods: startedToday ? body.periods.filter((p) => p !== today) : normalizePeriods([...body.periods, today]) } });
+    const e = { ...body.periodEnds };
+    if (startedToday) delete e[today];
+    patch({ body: { ...body, periodEnds: e, periods: startedToday ? body.periods.filter((p) => p !== today) : normalizePeriods([...body.periods, today]) } });
+  };
+  // The latest period is recent and has no end yet (or ended today) → offer "ended today".
+  const latest = cyc && !startedToday && cyc.day <= 10 ? cyc.lastStart : null;
+  const endedToday = !!latest && ends[latest] === today;
+  const showEnd = !!latest && (!ends[latest] || endedToday);
+  const toggleEnd = () => {
+    if (!latest) return;
+    const body = get().body;
+    const e = { ...body.periodEnds };
+    if (endedToday) delete e[latest];
+    else e[latest] = today;
+    patch({ body: { ...body, periodEnds: e } });
   };
   const sinceMeasure = daysSinceMeasure(data.body.measurements, today);
   const measureDue = (sinceMeasure == null || sinceMeasure >= 7) && data.meta.measureSnooze !== today;
@@ -53,9 +68,17 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
 
       <div className="card cycle-card">
         {cyc && <p className="phase-line">🌸 {phaseNote(cyc)}</p>}
-        <button className={`btn small ${startedToday ? 'ghost' : 'soft'}`} onClick={togglePeriod}>
-          {startedToday ? '✓ סומן שהמחזור התחיל היום (ביטול)' : 'המחזור התחיל היום'}
-        </button>
+        <div className="cycle-btns">
+          {showEnd ? (
+            <button className={`btn small ${endedToday ? 'ghost' : 'soft'}`} onClick={toggleEnd}>
+              {endedToday ? '✓ סומן שהמחזור נגמר היום (ביטול)' : 'המחזור נגמר היום'}
+            </button>
+          ) : (
+            <button className={`btn small ${startedToday ? 'ghost' : 'soft'}`} onClick={togglePeriod}>
+              {startedToday ? '✓ סומן שהמחזור התחיל היום (ביטול)' : 'המחזור התחיל היום'}
+            </button>
+          )}
+        </div>
       </div>
 
       {measureDue && (

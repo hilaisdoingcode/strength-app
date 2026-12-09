@@ -5,7 +5,7 @@ import { Header, Sheet, Stepper } from '../components/ui';
 import { LineChart } from '../components/LineChart';
 import { CardioSheet } from '../components/CardioSheet';
 import { cardioLabel, daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
-import { addDays, averageCycleLength, cycleOn, normalizePeriods, phaseNote, toDay } from '../logic/cycle';
+import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
 import { fmtNum } from '../logic/format';
 
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
@@ -39,7 +39,7 @@ function WeightCard() {
   const t30 = trendOver(w, 30);
   const recent = w.filter((x) => x.date >= addDays(today, -90));
   const recentMa = ma.filter((x) => x.date >= addDays(today, -90));
-  const cyc = cycleOn(data.body.periods, today);
+  const cyc = cycleOn(data.body.periods, today, data.body.periodEnds);
 
   const save = () => {
     const body = get().body;
@@ -68,7 +68,7 @@ function WeightCard() {
               { points: recent.map((x) => ({ date: x.date, v: x.kg })), color: 'var(--pink)', dots: true },
               { points: recentMa.map((x) => ({ date: x.date, v: x.kg })), color: 'var(--pink-deep)', line: true, width: 3 },
             ]}
-            bands={protectedBands(data.body.periods)}
+            bands={protectedBands(data.body.periods, data.body.periodEnds)}
           />
           <div className="legend">
             <span><i className="dot" style={{ background: 'var(--pink)' }} /> שקילה</span>
@@ -86,12 +86,13 @@ function WeightCard() {
 }
 
 /** Shaded spans on charts: the 7 days before each period + the first 5 days, and the predicted next one. */
-export function protectedBands(periods: string[]) {
+export function protectedBands(periods: string[], ends: Record<string, string> = {}) {
   const p = normalizePeriods(periods);
-  const bands = p.map((d) => ({ from: addDays(d, -7), to: addDays(d, 4) }));
+  const avg = averagePeriodLength(p, ends);
+  const bands = p.map((d) => ({ from: addDays(d, -7), to: addDays(d, (periodDays(d, ends) ?? avg) - 1) }));
   if (p.length) {
     const next = addDays(p[p.length - 1], averageCycleLength(p));
-    bands.push({ from: addDays(next, -7), to: addDays(next, 4) });
+    bands.push({ from: addDays(next, -7), to: addDays(next, avg - 1) });
   }
   return bands;
 }
@@ -180,13 +181,29 @@ function MeasureSheet({ onClose, last }: { onClose: () => void; last?: Measureme
 function CycleCard() {
   const { data, get, patch } = useStore();
   const [adding, setAdding] = useState(false);
-  const [date, setDate] = useState(toDay());
+  const [start, setStart] = useState(toDay());
+  const [end, setEnd] = useState('');
+  const [editEnd, setEditEnd] = useState<string | null>(null);
+  const [endDate, setEndDate] = useState('');
   const periods = normalizePeriods(data.body.periods);
+  const ends = data.body.periodEnds;
   const today = toDay();
-  const cyc = cycleOn(periods, today);
+  const cyc = cycleOn(periods, today, ends);
   const len = averageCycleLength(periods);
+  const plen = averagePeriodLength(periods, ends);
 
-  const setPeriods = (p: string[]) => patch({ body: { ...get().body, periods: normalizePeriods(p) } });
+  const save = (p: string[], e: Record<string, string>) => {
+    const keep = normalizePeriods(p);
+    const clean = Object.fromEntries(Object.entries(e).filter(([k, v]) => keep.includes(k) && v >= k));
+    patch({ body: { ...get().body, periods: keep, periodEnds: clean } });
+  };
+  const setEndFor = (s: string, d: string) => {
+    const e = { ...get().body.periodEnds };
+    if (d) e[s] = d;
+    else delete e[s];
+    save(periods, e);
+    setEditEnd(null);
+  };
 
   return (
     <div className="card body-card">
@@ -198,62 +215,105 @@ function CycleCard() {
       )}
       {periods.length > 0 && (
         <p className="muted small-text">
-          אורך מחזור ממוצע: {len} ימים{periods.length < 2 ? ' (ברירת מחדל עד שיהיו עוד נתונים)' : ''}
+          אורך מחזור ממוצע: {len} ימים{periods.length < 2 ? ' (ברירת מחדל עד שיהיו עוד נתונים)' : ''} · ימי מחזור: {plen}
+          {Object.keys(ends).length === 0 ? ' (ברירת מחדל עד שתסמני סיום)' : ''}
           {cyc && ` · המחזור הבא צפוי בערך ב-${fmtDay(cyc.nextDate)}`}
         </p>
       )}
-      <div className="period-list">
-        {[...periods].reverse().slice(0, 8).map((p) => (
-          <span key={p} className="period-chip">
-            {fmtDay(p)}
-            <button aria-label="מחיקה" onClick={() => confirm(`למחוק את ${fmtDay(p)}?`) && setPeriods(periods.filter((x) => x !== p))}>✕</button>
-          </span>
-        ))}
+      <div className="period-rows">
+        {[...periods].reverse().slice(0, 8).map((p) => {
+          const d = periodDays(p, ends);
+          return (
+            <div key={p} className="period-row">
+              <span className="pr-dates">
+                <strong>{fmtDay(p)}</strong>
+                {ends[p] ? <> ← {fmtDay(ends[p])}{d ? <span className="muted"> ({d} ימים)</span> : null}</> : null}
+              </span>
+              {editEnd === p ? (
+                <span className="pr-edit">
+                  <input className="text-input" type="date" value={endDate} min={p} max={today} onChange={(e) => setEndDate(e.target.value)} />
+                  <button className="mini-btn" onClick={() => setEndFor(p, endDate)}>שמירה</button>
+                </span>
+              ) : (
+                <button className="mini-btn" onClick={() => { setEditEnd(p); setEndDate(ends[p] ?? (addDays(p, plen - 1) > today ? today : addDays(p, plen - 1))); }}>
+                  {ends[p] ? 'שינוי סיום' : 'סימון סיום'}
+                </button>
+              )}
+              <button className="icon-btn" aria-label="מחיקה" onClick={() => confirm(`למחוק את המחזור שהתחיל ב-${fmtDay(p)}?`) && save(periods.filter((x) => x !== p), ends)}>✕</button>
+            </div>
+          );
+        })}
       </div>
       {adding ? (
-        <div className="inline-entry">
-          <input className="text-input" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
-          <button className="btn primary" onClick={() => { if (date) setPeriods([...periods, date]); setAdding(false); }}>הוספה</button>
+        <div className="custom-form">
+          <label className="field">
+            <span>התחיל ב-</span>
+            <input className="text-input" type="date" value={start} max={today} onChange={(e) => setStart(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>נגמר ב- (לא חובה)</span>
+            <input className="text-input" type="date" value={end} min={start} max={today} onChange={(e) => setEnd(e.target.value)} />
+          </label>
+          <button
+            className="btn primary"
+            onClick={() => {
+              if (start) save([...periods, start], end && end >= start ? { ...ends, [start]: end } : ends);
+              setAdding(false);
+              setEnd('');
+            }}
+          >
+            הוספה
+          </button>
         </div>
       ) : (
-        <button className="btn ghost small" onClick={() => setAdding(true)}>+ הוספת תאריך מהעבר</button>
+        <button className="btn ghost small" onClick={() => setAdding(true)}>+ הוספת מחזור מהעבר</button>
       )}
       <p className="gentle">
-        🌷 בשבוע שלפני המחזור ובחמשת הימים הראשונים שלו, אימון חלש לא יוביל להורדת משקל. האפליקציה פשוט תחזור על אותו יעד.
+        🌷 בשבוע שלפני המחזור ובימי המחזור עצמם, אימון חלש לא יוביל להורדת משקל. האפליקציה פשוט תחזור על אותו יעד.
       </p>
     </div>
   );
 }
 
-// ---------- calories eaten ----------
+// ---------- calories and protein eaten ----------
 function CaloriesCard() {
   const { data, get, patch } = useStore();
   const today = toDay();
   const [date, setDate] = useState(today);
   const intake = data.body.intake;
   const existing = intake.find((x) => x.date === date);
-  const last = intake[intake.length - 1];
-  const [kcal, setKcal] = useState(existing?.kcal ?? last?.kcal ?? 1600);
+  const lastK = [...intake].reverse().find((x) => x.kcal != null)?.kcal;
+  const lastP = [...intake].reverse().find((x) => x.protein != null)?.protein;
+  const [kcal, setKcal] = useState(existing?.kcal ?? lastK ?? 1600);
+  const [protein, setProtein] = useState(existing?.protein ?? lastP ?? 100);
   const [saved, setSaved] = useState(false);
   const week = intake.filter((x) => x.date > addDays(today, -7));
-  const avg = week.length ? Math.round(week.reduce((a, b) => a + b.kcal, 0) / week.length) : null;
+  const avgOf = (k: 'kcal' | 'protein') => {
+    const v = week.map((x) => x[k]).filter((n): n is number => n != null);
+    return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), n: v.length } : null;
+  };
+  const ak = avgOf('kcal');
+  const ap = avgOf('protein');
+  const lastW = data.body.weights[data.body.weights.length - 1]?.kg;
 
   const pick = (d: string) => {
     setDate(d);
     const e = get().body.intake.find((x) => x.date === d);
-    if (e) setKcal(e.kcal);
+    if (e?.kcal != null) setKcal(e.kcal);
+    if (e?.protein != null) setProtein(e.protein);
     setSaved(false);
   };
   const save = () => {
     const body = get().body;
-    patch({ body: { ...body, intake: upsertByDate(body.intake, { date, kcal }) } });
+    patch({ body: { ...body, intake: upsertByDate(body.intake, { date, kcal, protein }) } });
     setSaved(true);
   };
+  const change = (f: (v: number) => void) => (v: number) => { f(v); setSaved(false); };
 
   return (
     <div className="card body-card">
-      <div className="card-title">🍽️ קלוריות שאכלתי</div>
-      <p className="muted small-text">מעתיקים לכאן את הסיכום היומי מאפליקציית {'⁦Lose It!⁩'}, וזה ישמש בהמשך להמלצות.</p>
+      <div className="card-title">🍽️ תזונה</div>
+      <p className="muted small-text">מעתיקים לכאן את הסיכום היומי מאפליקציית {'\u2066Lose It!\u2069'}, וזה ישמש בהמשך להמלצות.</p>
       <div className="chips">
         {[0, 1, 2].map((i) => {
           const d = addDays(today, -i);
@@ -264,11 +324,19 @@ function CaloriesCard() {
           );
         })}
       </div>
-      <div className="inline-entry">
-        <Stepper value={kcal} step={50} label="קלוריות" onChange={(v) => { setKcal(v); setSaved(false); }} />
-        <button className="btn primary" onClick={save}>{saved ? '✓ נשמר' : existing ? 'עדכון' : 'שמירה'}</button>
+      <div className="nutri-row">
+        <Stepper value={kcal} step={50} label="קלוריות" onChange={change(setKcal)} />
+        <Stepper value={protein} step={5} label="חלבון (גרם)" onChange={change(setProtein)} />
       </div>
-      {avg != null && <p className="muted small-text">ממוצע ב-7 הימים האחרונים: {avg} קלוריות ({week.length} ימים רשומים)</p>}
+      <button className="btn primary" onClick={save}>{saved ? '✓ נשמר' : existing ? 'עדכון' : 'שמירה'}</button>
+      {(ak || ap) && (
+        <p className="muted small-text">
+          ממוצע ב-7 הימים האחרונים:
+          {ak && ` ${ak.avg} קלוריות`}
+          {ak && ap && ' ·'}
+          {ap && ` ${ap.avg} גרם חלבון${lastW ? ` (${fmtNum(Math.round((ap.avg / lastW) * 10) / 10)} גרם לכל ק״ג משקל גוף)` : ''}`}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,11 +1,13 @@
 /**
  * Menstrual-cycle awareness: average cycle length, current phase and the protected window
- * (~7 days before the predicted period + days 1–5 of the period).
+ * (~7 days before the predicted period + the days of the period itself: as marked, or 5 by default).
  * Dates are local calendar days, 'YYYY-MM-DD'.
  */
 
 export const DEFAULT_CYCLE = 28;
+/** Period length until the user has marked when one ended. */
 export const PERIOD_DAYS = 5;
+const MAX_PERIOD = 10;
 export const PRE_DAYS = 7;
 /** Intervals outside this range are probably a missed entry, so they are ignored. */
 const MIN_CYCLE = 18;
@@ -19,6 +21,10 @@ export interface CycleInfo {
   /** Day of the cycle, 1 = first day of the period. */
   day: number;
   length: number;
+  /** Days of bleeding in this cycle (marked, or the average so far). */
+  periodLength: number;
+  /** The current period has no end marked yet. */
+  endMarked: boolean;
   phase: CyclePhase;
   protected: boolean;
   /** Days until the predicted next period (0 or less = due / late). */
@@ -66,8 +72,26 @@ export function averageCycleLength(periods: string[]): number {
   return Math.round(recent.reduce((a, b) => a + b, 0) / recent.length);
 }
 
+/** Length of one period in days (start to marked end, inclusive), or null if no plausible end. */
+export function periodDays(start: string, ends: Record<string, string>): number | null {
+  const end = ends[start];
+  if (!end) return null;
+  const n = daysBetween(start, end) + 1;
+  return n >= 1 && n <= MAX_PERIOD ? n : null;
+}
+
+/** Average period length from the marked ends (default 5 days). */
+export function averagePeriodLength(periods: string[], ends: Record<string, string> = {}): number {
+  const lens = normalizePeriods(periods)
+    .map((p) => periodDays(p, ends))
+    .filter((n): n is number => n != null)
+    .slice(-RECENT);
+  if (!lens.length) return PERIOD_DAYS;
+  return Math.round(lens.reduce((a, b) => a + b, 0) / lens.length);
+}
+
 /** Where in the cycle a given day falls, using only periods that started on or before it. */
-export function cycleOn(periods: string[], date: string): CycleInfo | null {
+export function cycleOn(periods: string[], date: string, ends: Record<string, string> = {}): CycleInfo | null {
   const known = normalizePeriods(periods).filter((p) => p <= date.slice(0, 10));
   if (!known.length) return null;
   const lastStart = known[known.length - 1];
@@ -75,9 +99,15 @@ export function cycleOn(periods: string[], date: string): CycleInfo | null {
   const day = daysBetween(lastStart, date) + 1;
   const daysToNext = length - day + 1;
   const nextDate = addDays(lastStart, length);
+  // An end marked after this date isn't known yet on this date.
+  const end = ends[lastStart];
+  const endKnown = !!end && end <= date.slice(0, 10) && periodDays(lastStart, ends) != null;
+  const earlier: Record<string, string> = { ...ends };
+  delete earlier[lastStart];
+  const periodLength = endKnown ? periodDays(lastStart, ends)! : averagePeriodLength(known, earlier);
 
   let phase: CyclePhase;
-  if (day <= PERIOD_DAYS) phase = 'period';
+  if (day <= periodLength) phase = 'period';
   else if (daysToNext <= 0) phase = 'late';
   else if (daysToNext <= PRE_DAYS) phase = 'pre';
   else if (day <= length - 14) phase = 'follicular';
@@ -86,7 +116,7 @@ export function cycleOn(periods: string[], date: string): CycleInfo | null {
   // An old entry with nothing since (e.g. two months ago) says nothing about today.
   if (day > length + 14) return null;
 
-  return { day, length, phase, protected: phase === 'period' || phase === 'pre' || phase === 'late', daysToNext, nextDate, lastStart };
+  return { day, length, periodLength, endMarked: endKnown, phase, protected: phase === 'period' || phase === 'pre' || phase === 'late', daysToNext, nextDate, lastStart };
 }
 
 export const PHASE_LABEL: Record<CyclePhase, string> = {
