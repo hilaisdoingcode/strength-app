@@ -11,6 +11,7 @@ export const MEASURES: { key: MeasureKey; label: string }[] = [
 
 export const CARDIO_TYPES: { value: CardioType; label: string; icon: string }[] = [
   { value: 'walk', label: 'הליכה', icon: '🚶‍♀️' },
+  { value: 'pilates', label: 'פילאטיס', icon: '🧘‍♀️' },
   { value: 'run', label: 'ריצה', icon: '🏃‍♀️' },
   { value: 'bike', label: 'אופניים', icon: '🚴‍♀️' },
   { value: 'elliptical', label: 'אליפטי', icon: '〰️' },
@@ -19,6 +20,9 @@ export const CARDIO_TYPES: { value: CardioType; label: string; icon: string }[] 
   { value: 'class', label: 'שיעור', icon: '💃' },
   { value: 'other', label: 'אחר', icon: '✨' },
 ];
+
+/** Pilates is logged here too, but it is not cardio (for the cardio-minutes tip). */
+export const isCardio = (t: CardioType) => t !== 'pilates';
 
 export const cardioLabel = (t: CardioType) => CARDIO_TYPES.find((c) => c.value === t) ?? CARDIO_TYPES[CARDIO_TYPES.length - 1];
 

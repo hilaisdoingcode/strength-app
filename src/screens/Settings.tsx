@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../store';
-import { exportBackup, readBackup } from '../data/backup';
+import { backupText, exportBackup } from '../data/backup';
+import { useRestore } from '../components/Restore';
 import { fmtDayName } from '../logic/format';
 import { lastBefore, nextWorkout } from '../logic/rotation';
 import { Header, Segmented } from '../components/ui';
@@ -10,9 +11,9 @@ import { Help } from '../components/Help';
 import type { WorkoutId } from '../types';
 
 export function Settings() {
-  const { data, patch, get, replaceAll } = useStore();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const { data, patch, get } = useStore();
   const [msg, setMsg] = useState<string | null>(null);
+  const restore = useRestore(setMsg);
   const [persisted, setPersisted] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -24,24 +25,22 @@ export function Settings() {
       const ok = await exportBackup(get());
       if (ok) {
         patch({ meta: { ...get().meta, lastBackupAt: new Date().toISOString() } });
-        setMsg('הגיבוי נוצר ✓');
+        setMsg('הגיבוי נשמר ✓ כדאי לפתוח את הקובץ ב"קבצים" ולוודא שרואים בו הרבה טקסט.');
       }
     } catch (e) {
       setMsg(`הגיבוי נכשל: ${(e as Error).message}`);
     }
   };
 
-  const doImport = async (file: File) => {
+  const doCopy = async () => {
     try {
-      const d = await readBackup(file);
-      if (!confirm(`לשחזר את הגיבוי? כל הנתונים שבאפליקציה עכשיו יוחלפו בנתונים מהקובץ (${d.sessions.length} אימונים).`)) return;
-      await replaceAll(d);
-      setMsg('הגיבוי שוחזר ✓');
-    } catch (e) {
-      setMsg((e as Error).message);
+      await navigator.clipboard.writeText(backupText(get()));
+      patch({ meta: { ...get().meta, lastBackupAt: new Date().toISOString() } });
+      setMsg('הגיבוי הועתק ✓ עכשיו פותחים פתק חדש ב"פתקים", מדביקים ושומרים.');
+    } catch {
+      setMsg('ההעתקה לא הצליחה. אפשר לנסות שוב.');
     }
   };
-
   return (
     <div className="page">
       <Header title="הגדרות" />
@@ -57,19 +56,19 @@ export function Settings() {
           </p>
           <div className="btn-col">
             <button className="btn primary" onClick={doExport}>☁️ ייצוא גיבוי</button>
-            <button className="btn secondary" onClick={() => fileRef.current?.click()}>שחזור מגיבוי</button>
+            <button className="btn secondary" onClick={restore.pickFile}>שחזור מגיבוי</button>
           </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) void doImport(f);
-            }}
-          />
+          {restore.hidden}
+          <details className="alt-backup">
+            <summary>דרך נוספת: העתקה והדבקה</summary>
+            <p className="muted small-text">
+              מעתיקים את הגיבוי ומדביקים בפתק ב"פתקים" (או שולחים לעצמך). כדי לשחזר: מעתיקים את כל הטקסט מהפתק ומדביקים כאן.
+            </p>
+            <div className="btn-col">
+              <button className="btn soft" onClick={doCopy}>📋 העתקת הגיבוי</button>
+              <button className="btn ghost" onClick={restore.openPaste}>הדבקת גיבוי לשחזור</button>
+            </div>
+          </details>
           {msg && <p className="toast-line">{msg}</p>}
         </div>
       </section>

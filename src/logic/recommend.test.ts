@@ -49,6 +49,15 @@ describe('recommendations', () => {
     expect(r).toContain('cardio');
   });
 
+  it('pilates does not count as cardio minutes', () => {
+    const b = withWeights(0);
+    days(14, (date) => b.cardio.push({ id: date, date, type: 'pilates', minutes: 60 }));
+    expect(ids(b)).toContain('cardio');
+    const w = withWeights(0);
+    days(14, (date) => w.cardio.push({ id: date, date, type: 'walk', minutes: 60 }));
+    expect(ids(w)).not.toContain('cardio');
+  });
+
   it('flat weight with good logging → points to a dietitian, never a calorie number to cut', () => {
     const b = withWeights(0);
     days(14, (date) => b.intake.push({ date, kcal: 1800, protein: 130 }));

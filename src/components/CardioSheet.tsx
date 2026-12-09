@@ -6,7 +6,7 @@ import { toDay } from '../logic/cycle';
 import { uid } from '../logic/format';
 import { Sheet, Stepper } from './ui';
 
-/** Log (or edit) a cardio workout. */
+/** Log (or edit) a cardio or pilates workout. */
 export function CardioSheet({ open, onClose, edit }: { open: boolean; onClose: () => void; edit?: CardioLog }) {
   if (!open) return null;
   return <CardioForm key={edit?.id ?? 'new'} onClose={onClose} edit={edit} />;
@@ -40,14 +40,14 @@ function CardioForm({ onClose, edit }: { onClose: () => void; edit?: CardioLog }
   };
 
   const remove = () => {
-    if (!edit || !confirm('למחוק את אימון האירובי הזה?')) return;
+    if (!edit || !confirm('למחוק את האימון הזה?')) return;
     const body = get().body;
     patch({ body: { ...body, cardio: body.cardio.filter((c) => c.id !== edit.id) } });
     onClose();
   };
 
   return (
-    <Sheet open onClose={onClose} title={edit ? 'עריכת אימון אירובי' : 'אימון אירובי'}>
+    <Sheet open onClose={onClose} title={edit ? 'עריכת אימון' : 'אירובי / פילאטיס'}>
       <div className="custom-form">
         <div className="chips">
           {CARDIO_TYPES.map((c) => (

@@ -4,7 +4,7 @@
  */
 import type { Body, Session } from '../types';
 import { addDays, cycleOn, toDay } from './cycle';
-import { trendOver } from './body';
+import { trendOver, isCardio } from './body';
 import { fmtNum } from './format';
 
 export interface Tip {
@@ -41,7 +41,7 @@ export function recommendations(body: Body, sessions: Session[], today = toDay()
   const proteinDays = intake14.filter((x) => x.protein != null);
   const avgProtein = avg(proteinDays.map((x) => x.protein!));
   const avgKcal = avg(kcalDays.map((x) => x.kcal!));
-  const cardioPerWeek = body.cardio.filter((c) => c.date > from14).reduce((a, c) => a + c.minutes, 0) / 2;
+  const cardioPerWeek = body.cardio.filter((c) => c.date > from14 && isCardio(c.type)).reduce((a, c) => a + c.minutes, 0) / 2;
   const strength14 = sessions.filter((s) => toDay(new Date(s.startedAt)) > from14).length;
   const cyc = cycleOn(body.periods, today, body.periodEnds);
 

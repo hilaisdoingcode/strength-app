@@ -669,3 +669,10 @@ input[type='date'].text-input { min-height: 48px; }
 .skipped-ex summary { font-weight: 700; cursor: pointer; }
 .skipped-ex[open] summary { margin-bottom: 10px; }
 .diff-row.compact .diff-label { display: none; }
+.alt-backup { margin-top: 12px; }
+.alt-backup summary { font-size: 14px; font-weight: 700; color: var(--accent-deep); cursor: pointer; padding: 6px 0; }
+.alt-backup .btn-col { margin-top: 8px; }
+.paste-box { min-height: 160px; font-size: 12px; margin-bottom: 12px; }
+.restore-box { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.restore-box p { margin: 0; }
+.restore-box .btn.soft { background: var(--card); }

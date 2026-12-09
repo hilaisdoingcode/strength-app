@@ -170,7 +170,7 @@ export interface Measurement {
   values: Partial<Record<MeasureKey, number>>;
 }
 
-export type CardioType = 'walk' | 'run' | 'bike' | 'elliptical' | 'stairs' | 'swim' | 'class' | 'other';
+export type CardioType = 'walk' | 'pilates' | 'run' | 'bike' | 'elliptical' | 'stairs' | 'swim' | 'class' | 'other';
 
 export interface CardioLog {
   id: string;

@@ -35,7 +35,7 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
       <div className="home-head">
         <div className="muted">{fmtDayName(new Date().toISOString())}</div>
         <h1 className="hello">היוש!</h1>
-        <div className="flowers" aria-hidden>🌷🌼🌸🌿</div>
+        <div className="flowers" aria-hidden>🏋️‍♀️🔮✨💪💜🧘‍♀️</div>
       </div>
 
       {needsBackup && (
@@ -87,7 +87,7 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
         <button className="btn ghost" onClick={() => setOther(true)}>אימון אחר</button>
       )}
 
-      <button className="btn soft" onClick={() => setCardio(true)}>🏃‍♀️ רישום אימון אירובי</button>
+      <button className="btn soft" onClick={() => setCardio(true)}>➕ רישום אירובי / פילאטיס</button>
       <CardioSheet open={cardio} onClose={() => setCardio(false)} />
 
       {lastSession && (

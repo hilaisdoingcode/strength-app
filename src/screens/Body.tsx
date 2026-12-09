@@ -355,7 +355,7 @@ function CardioCard() {
 
   return (
     <div className="card body-card">
-      <div className="card-title">🏃‍♀️ אירובי</div>
+      <div className="card-title">🏃‍♀️ אירובי ופילאטיס</div>
       {week.length > 0 && <p className="muted small-text">השבוע: {week.length} אימונים · {weekMin} דקות</p>}
       {list.map((c) => (
         <button key={c.id} className="cardio-row" onClick={() => { setEdit(c); setOpen(true); }}>
@@ -365,7 +365,7 @@ function CardioCard() {
           </span>
         </button>
       ))}
-      <button className="btn" onClick={() => { setEdit(undefined); setOpen(true); }}>+ אימון אירובי</button>
+      <button className="btn" onClick={() => { setEdit(undefined); setOpen(true); }}>+ אירובי / פילאטיס</button>
       <CardioSheet open={open} edit={edit} onClose={() => setOpen(false)} />
     </div>
   );
