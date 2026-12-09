@@ -19,7 +19,7 @@ export function Onboarding() {
       <div className="page center-page">
         <div className="card welcome pop">
           <div className="emoji">🌸</div>
-          <h1>שלום!</h1>
+          <h1>היוש!</h1>
           <p>
             זו האפליקציה האישית שלך לאימוני כוח. היא זוכרת מה עשית בכל אימון, ומחשבת לבד מה לעשות בפעם הבאה.
           </p>

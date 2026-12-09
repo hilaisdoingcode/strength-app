@@ -25,7 +25,7 @@ export function Home({ onGoSettings }: { onGoSettings: () => void }) {
     <div className={`page w-${wo.id}`}>
       <div className="home-head">
         <div className="muted">{fmtDayName(new Date().toISOString())}</div>
-        <h1 className="hello">שלום</h1>
+        <h1 className="hello">היוש!</h1>
         <div className="flowers" aria-hidden>🌷🌼🌸🌿</div>
       </div>
 
