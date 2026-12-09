@@ -1,0 +1,149 @@
+export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'plate' | 'bodyweight' | 'assisted';
+export type ExerciseKind = 'standard' | 'pullup' | 'complex' | 'giant' | 'free';
+export type BandLevel = 'thick' | 'medium' | 'thin' | 'none';
+export type Difficulty = 1 | 2 | 3 | 4 | 5;
+export type Muscle = 'glutes' | 'hamstrings' | 'quads' | 'adductors' | 'back' | 'chest' | 'shoulders' | 'arms' | 'core';
+export type WorkoutId = 'A' | 'B' | 'C';
+
+/** A concrete exercise (one version/variant). Each has its own history and progression. */
+export interface ExerciseDef {
+  id: string;
+  name: string;
+  /** Short label for the version picker, e.g. "מכונה". */
+  variantLabel?: string;
+  equipment: Equipment;
+  kind: ExerciseKind;
+  /** Smallest weight step, in kg (per hand for dumbbells). */
+  increment: number;
+  perHand?: boolean;
+  perLeg?: boolean;
+  /** Barbell weight, used for plate loading per side. */
+  barWeight?: number;
+  muscles: Muscle[];
+  note?: string;
+  warmups?: { weight: number; reps: number }[];
+  /** Logged, never used for progression. */
+  finisher?: { label: string; reps: number };
+  /** Complex set: main part progresses, the drop part follows at dropRatio of the main weight. */
+  complex?: { dropRatio: number; steps: string[] };
+  /** Giant set: part A and part B use the same load; the fixed part never changes. */
+  giant?: { partA: string; partB: string; fixed: string };
+}
+
+/** One group of identical working sets (a pyramid has several). */
+export interface BlockTarget {
+  id: string;
+  label?: string;
+  sets: number;
+  reps: number;
+  weight: number;
+  repMin: number;
+  repMax: number;
+  /** Pull-ups: which band (none = unassisted). */
+  band?: BandLevel;
+  /** Consecutive failed sessions (protected cycle sessions don't count). */
+  failStreak: number;
+}
+
+export interface PendingChoice {
+  type: 'band-graduation';
+  blockId: string;
+}
+
+/** The next prescription for an exercise. */
+export interface ExerciseState {
+  blocks: BlockTarget[];
+  reasons: string[];
+  pending?: PendingChoice;
+  updatedAt?: string;
+  sessions: number;
+}
+
+export interface SlotDef {
+  id: string;
+  name: string;
+  variants: string[];
+}
+
+export interface WorkoutDef {
+  id: WorkoutId;
+  name: string;
+  slots: SlotDef[];
+}
+
+export interface Program {
+  version: number;
+  exercises: Record<string, ExerciseDef>;
+  workouts: WorkoutDef[];
+}
+
+export type SetKind = 'warmup' | 'work' | 'finisher';
+
+export interface SetLog {
+  id: string;
+  kind: SetKind;
+  blockId?: string;
+  weight: number;
+  reps: number;
+  /** Giant sets: reps of part B. */
+  reps2?: number;
+  /** Complex/giant checklist items. */
+  checks?: boolean[];
+  done: boolean;
+}
+
+export interface FreeItem {
+  id: string;
+  name: string;
+  sets: SetLog[];
+}
+
+export type LogStatus = 'pending' | 'done' | 'skipped';
+
+export interface ExerciseResult {
+  next: BlockTarget[];
+  reasons: string[];
+  prs: string[];
+}
+
+export interface ExerciseLog {
+  slotId: string;
+  exerciseId: string;
+  status: LogStatus;
+  /** The prescription at the time of the workout. */
+  targets: BlockTarget[];
+  sets: SetLog[];
+  free?: FreeItem[];
+  difficulty?: Difficulty;
+  note?: string;
+  result?: ExerciseResult;
+}
+
+export interface Session {
+  id: string;
+  workoutId: WorkoutId;
+  startedAt: string;
+  endedAt?: string;
+  /** In the protected cycle window (filled in phase 4). */
+  protected: boolean;
+  phase?: string;
+  exercises: ExerciseLog[];
+  /** Which exercise screen is open (null = the workout list). */
+  openSlot: string | null;
+}
+
+export interface Meta {
+  installedAt: string;
+  onboarded: boolean;
+  lastWorkoutId?: WorkoutId;
+  lastBackupAt?: string;
+  lastVariant: Record<string, string>;
+}
+
+export interface AppData {
+  program: Program;
+  states: Record<string, ExerciseState>;
+  sessions: Session[];
+  active: Session | null;
+  meta: Meta;
+}

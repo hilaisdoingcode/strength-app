@@ -1,45 +1,71 @@
 import { useEffect, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
+import { StoreProvider, useStore } from './store';
+import { useWakeLock } from './hooks';
+import { Home } from './screens/Home';
+import { History } from './screens/History';
+import { Settings } from './screens/Settings';
+import { Onboarding } from './screens/Onboarding';
+import { WorkoutScreen } from './screens/WorkoutScreen';
+import { ExerciseScreen } from './screens/ExerciseScreen';
+import { SessionView } from './screens/SessionView';
 
-const VERSION = '0.1.0';
+type Tab = 'home' | 'history' | 'settings';
+type View = { tab: Tab; session?: { id: string; fresh: boolean } };
 
-export default function App() {
-  const [offlineReady, setOfflineReady] = useState(false);
-  const [online, setOnline] = useState(navigator.onLine);
-  const [standalone] = useState(
-    () => window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true,
-  );
+function Shell() {
+  const { data } = useStore();
+  const [view, setView] = useState<View>({ tab: 'home' });
+  useWakeLock(!!data.active);
 
   useEffect(() => {
-    registerSW({ immediate: true, onOfflineReady: () => setOfflineReady(true) });
-    if (navigator.serviceWorker?.controller) setOfflineReady(true);
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  if (!data.meta.onboarded) return <Onboarding />;
+
+  if (data.active) {
+    return data.active.openSlot ? (
+      <ExerciseScreen key={data.active.openSlot} />
+    ) : (
+      <WorkoutScreen onFinished={(id) => setView({ tab: 'home', session: { id, fresh: true } })} />
+    );
+  }
+
+  if (view.session) {
+    return <SessionView sessionId={view.session.id} fresh={view.session.fresh} onClose={() => setView({ tab: view.session!.fresh ? 'home' : 'history' })} />;
+  }
 
   return (
-    <main className="screen">
-      <div className="card">
-        <div className="emoji">🌸</div>
-        <h1>שלום עולם!</h1>
-        <p>האפליקציה עובדת. זה רק מסך בדיקה. האימונים יגיעו בשלב 2.</p>
-        <ul className="checks">
-          <li className={standalone ? 'ok' : 'todo'}>
-            {standalone ? '✓ פתוחה כאפליקציה ממסך הבית' : '○ פתוחה בדפדפן (עוד לא הוספת למסך הבית)'}
-          </li>
-          <li className={offlineReady ? 'ok' : 'todo'}>
-            {offlineReady ? '✓ מוכנה לעבודה בלי אינטרנט' : '○ שומרת קבצים לעבודה בלי אינטרנט…'}
-          </li>
-          <li className="ok">{online ? '📶 יש חיבור לאינטרנט' : '✈️ אין חיבור, ובכל זאת עובדת'}</li>
-        </ul>
-        <p className="version">גרסה {VERSION}</p>
-      </div>
-    </main>
+    <>
+      {view.tab === 'home' && <Home onGoSettings={() => setView({ tab: 'settings' })} />}
+      {view.tab === 'history' && <History onOpen={(id) => setView({ tab: 'history', session: { id, fresh: false } })} />}
+      {view.tab === 'settings' && <Settings />}
+      <nav className="tabbar">
+        {(
+          [
+            ['home', 'בית', '🏠'],
+            ['history', 'היסטוריה', '📖'],
+            ['settings', 'הגדרות', '⚙️'],
+          ] as const
+        ).map(([tab, label, icon]) => (
+          <button key={tab} className={view.tab === tab ? 'on' : ''} onClick={() => setView({ tab })}>
+            <span className="tab-icon">{icon}</span>
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+export default function App() {
+  useEffect(() => {
+    registerSW({ immediate: true });
+  }, []);
+  return (
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
   );
 }

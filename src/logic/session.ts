@@ -1,0 +1,132 @@
+import type {
+  AppData,
+  BlockTarget,
+  ExerciseDef,
+  ExerciseLog,
+  ExerciseState,
+  Meta,
+  Session,
+  SetLog,
+  SlotDef,
+  WorkoutId,
+} from '../types';
+import { uid } from './format';
+import { evaluateExercise } from './progression';
+import { personalRecords } from './records';
+
+export function buildSets(def: ExerciseDef, blocks: BlockTarget[]): SetLog[] {
+  const sets: SetLog[] = [];
+  def.warmups?.forEach((w, i) =>
+    sets.push({ id: `w${i}`, kind: 'warmup', weight: w.weight, reps: w.reps, done: false }),
+  );
+  for (const b of blocks) {
+    for (let i = 0; i < b.sets; i++) {
+      sets.push({
+        id: `${b.id}-${i}`,
+        kind: 'work',
+        blockId: b.id,
+        weight: b.weight,
+        reps: b.reps,
+        reps2: def.kind === 'giant' ? b.reps : undefined,
+        checks: def.kind === 'complex' ? def.complex!.steps.map(() => false) : def.kind === 'giant' ? [false] : undefined,
+        done: false,
+      });
+    }
+  }
+  if (def.finisher) sets.push({ id: 'fin', kind: 'finisher', weight: 0, reps: def.finisher.reps, done: false });
+  return sets;
+}
+
+export function makeLog(slot: SlotDef, def: ExerciseDef, state: ExerciseState | undefined): ExerciseLog {
+  const targets = (state?.blocks ?? []).map((b) => ({ ...b }));
+  return {
+    slotId: slot.id,
+    exerciseId: def.id,
+    status: 'pending',
+    targets,
+    sets: buildSets(def, targets),
+    free: def.kind === 'free' ? [] : undefined,
+  };
+}
+
+export function startSession(data: AppData, workoutId: WorkoutId): Session {
+  const wo = data.program.workouts.find((w) => w.id === workoutId)!;
+  return {
+    id: uid(),
+    workoutId,
+    startedAt: new Date().toISOString(),
+    protected: false,
+    exercises: wo.slots.map((slot) => {
+      const exId = slot.variants.includes(data.meta.lastVariant[slot.id]) ? data.meta.lastVariant[slot.id] : slot.variants[0];
+      return makeLog(slot, data.program.exercises[exId], data.states[exId]);
+    }),
+    openSlot: null,
+  };
+}
+
+export function hasProgress(log: ExerciseLog): boolean {
+  return log.sets.some((s) => s.done) || (log.free ?? []).some((f) => f.sets.some((s) => s.done));
+}
+
+/**
+ * End the workout: run the progression engine for every exercise that was done,
+ * record personal records, and advance the rotation.
+ */
+export function finishSession(
+  data: AppData,
+  now = new Date(),
+): { session: Session; states: Record<string, ExerciseState>; meta: Meta } {
+  const s = data.active!;
+  const states = { ...data.states };
+  const lastVariant = { ...data.meta.lastVariant };
+
+  const exercises = s.exercises.map((log): ExerciseLog => {
+    if (log.status === 'skipped' || !hasProgress(log)) return { ...log, status: 'skipped' };
+    const def = data.program.exercises[log.exerciseId];
+    lastVariant[log.slotId] = log.exerciseId;
+    const done: ExerciseLog = { ...log, status: 'done' };
+    if (def.kind === 'free') return done;
+
+    const prev = states[def.id];
+    const o = evaluateExercise(def, log.targets, log.sets, log.difficulty, s.protected);
+    states[def.id] = {
+      blocks: o.next,
+      reasons: o.reasons,
+      pending: o.pending ?? prev?.pending,
+      updatedAt: now.toISOString(),
+      sessions: (prev?.sessions ?? 0) + 1,
+    };
+    const prs = personalRecords(def, done, data.sessions);
+    return { ...done, result: { next: o.next, reasons: o.reasons, prs } };
+  });
+
+  return {
+    session: { ...s, exercises, endedAt: now.toISOString(), openSlot: null },
+    states,
+    meta: { ...data.meta, lastWorkoutId: s.workoutId, lastVariant },
+  };
+}
+
+export type GraduationChoice = 'convert' | 'drop' | 'stay';
+
+/** Resolve the pull-up "thin band mastered" question. */
+export function resolveGraduation(state: ExerciseState, choice: GraduationChoice): ExerciseState {
+  const blockId = state.pending?.blockId;
+  if (!blockId) return state;
+  let blocks = state.blocks;
+  let reason: string;
+  if (choice === 'convert') {
+    blocks = blocks.map((b) =>
+      b.id === blockId
+        ? { ...b, band: 'none', label: 'סטים נוספים בלי גומייה', reps: 2, repMin: 2, repMax: 6, failStreak: 0 }
+        : b,
+    );
+    reason = 'הסטים עם הגומייה הפכו לסטים בלי גומייה. מתחילים מ-2 חזרות.';
+  } else if (choice === 'drop') {
+    blocks = blocks.filter((b) => b.id !== blockId);
+    reason = 'מוותרים על הסטים עם הגומייה. נשארים הסטים בלי גומייה.';
+  } else {
+    reason = 'נשארים עוד קצת עם הגומייה הדקה.';
+  }
+  return { ...state, blocks, pending: undefined, reasons: [reason] };
+}
