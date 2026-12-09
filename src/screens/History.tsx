@@ -1,16 +1,45 @@
+import { useState } from 'react';
+import type { CardioLog, Session } from '../types';
 import { useStore } from '../store';
-import { fmtDayName } from '../logic/format';
+import { fmtDayName, fmtNum } from '../logic/format';
+import { cardioLabel } from '../logic/body';
+import { toDay } from '../logic/cycle';
 import { Header } from '../components/ui';
+import { CardioSheet } from '../components/CardioSheet';
+
+type Item = { kind: 'strength'; date: string; s: Session } | { kind: 'cardio'; date: string; c: CardioLog };
 
 export function History({ onOpen }: { onOpen: (id: string) => void }) {
   const { data } = useStore();
-  const list = [...data.sessions].reverse();
+  const [edit, setEdit] = useState<CardioLog | undefined>();
+  const items: Item[] = [
+    ...data.sessions.map((s): Item => ({ kind: 'strength', date: toDay(new Date(s.startedAt)), s })),
+    ...data.body.cardio.map((c): Item => ({ kind: 'cardio', date: c.date, c })),
+  ].sort((a, b) => (b.date === a.date ? (b.kind === 'strength' ? 1 : -1) : b.date.localeCompare(a.date)));
+
   return (
     <div className="page">
       <Header title="היסטוריה" />
-      {list.length === 0 && <p className="muted center">עוד אין אימונים שמורים. אחרי האימון הראשון הם יופיעו כאן.</p>}
+      {items.length === 0 && <p className="muted center">עוד אין אימונים שמורים. אחרי האימון הראשון הם יופיעו כאן.</p>}
       <div className="list">
-        {list.map((s) => {
+        {items.map((it) => {
+          if (it.kind === 'cardio') {
+            const c = it.c;
+            const t = cardioLabel(c.type);
+            return (
+              <button key={c.id} className="card hist-card cardio" onClick={() => setEdit(c)}>
+                <span className="hero-letter small">{t.icon}</span>
+                <span className="hist-main">
+                  <span className="ex-name">{t.label}</span>
+                  <span className="ex-sub">
+                    {fmtDayName(`${c.date}T12:00:00`)} · {c.minutes} דקות{c.kcal ? ` · 🔥 ${c.kcal}` : ''}{c.km ? ` · ${fmtNum(c.km)} ק״מ` : ''}
+                  </span>
+                </span>
+                <span className="muted">✎</span>
+              </button>
+            );
+          }
+          const s = it.s;
           const wo = data.program.workouts.find((w) => w.id === s.workoutId)!;
           const done = s.exercises.filter((e) => e.status === 'done').length;
           const prs = s.exercises.reduce((n, e) => n + (e.result?.prs.length ?? 0), 0);
@@ -19,13 +48,16 @@ export function History({ onOpen }: { onOpen: (id: string) => void }) {
               <span className="hero-letter small">{s.workoutId}</span>
               <span className="hist-main">
                 <span className="ex-name">{wo.name}</span>
-                <span className="ex-sub">{fmtDayName(s.startedAt)} · {done} תרגילים{prs ? ` · 🏆 ${prs}` : ''}</span>
+                <span className="ex-sub">
+                  {fmtDayName(s.startedAt)} · {done} תרגילים{prs ? ` · 🏆 ${prs}` : ''}{s.kcal ? ` · 🔥 ${s.kcal}` : ''}{s.protected ? ' · 🌸' : ''}
+                </span>
               </span>
               <span className="muted">‹</span>
             </button>
           );
         })}
       </div>
+      <CardioSheet open={!!edit} edit={edit} onClose={() => setEdit(undefined)} />
     </div>
   );
 }

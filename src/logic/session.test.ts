@@ -10,6 +10,7 @@ const fresh = (): AppData => ({
   sessions: [],
   active: null,
   meta: { installedAt: '2026-01-01T00:00:00Z', onboarded: true, lastVariant: {} },
+  body: { periods: [], weights: [], measurements: [], cardio: [], intake: [] },
 });
 
 function doAll(s: Session, slotId: string, reps?: number, difficulty: 1 | 2 | 3 | 4 | 5 = 2): Session {
@@ -119,5 +120,35 @@ describe('a full workout', () => {
     expect(converted.pending).toBeUndefined();
     expect(resolveGraduation(st, 'drop').blocks).toHaveLength(1);
     expect(resolveGraduation(st, 'stay').blocks[1].band).toBe('thin');
+  });
+});
+
+describe('cycle-protected sessions', () => {
+  it('a workout in the week before the period is protected and stores the phase', () => {
+    const d = fresh();
+    d.body.periods = ['2026-03-01'];
+    const s = startSession(d, 'A', new Date(2026, 2, 24, 18, 0)); // day 24 of 28
+    expect(s).toMatchObject({ protected: true, phase: 'pre', cycleDay: 24 });
+  });
+  it('a workout mid-cycle is not protected', () => {
+    const d = fresh();
+    d.body.periods = ['2026-03-01'];
+    expect(startSession(d, 'A', new Date(2026, 2, 10, 18, 0))).toMatchObject({ protected: false, phase: 'follicular' });
+  });
+  it('no period data → not protected, no phase', () => {
+    const s = startSession(fresh(), 'A');
+    expect(s.protected).toBe(false);
+    expect(s.phase).toBeUndefined();
+  });
+  it('two bad protected sessions in a row do not reduce the weight', () => {
+    const d = fresh();
+    d.body.periods = ['2026-03-01'];
+    for (const day of [23, 26]) {
+      d.active = doAll(startSession(d, 'A', new Date(2026, 2, day, 18, 0)), 'a-rdl', 5, 5);
+      const r = finishSession(d);
+      d.states = r.states;
+      d.sessions = [...d.sessions, r.session];
+    }
+    expect(d.states['rdl-barbell'].blocks[0]).toMatchObject({ weight: 52.5, failStreak: 0 });
   });
 });

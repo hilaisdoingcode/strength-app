@@ -4,12 +4,27 @@ import { fmtDayName } from '../logic/format';
 import { nextWorkout } from '../logic/rotation';
 import { startSession } from '../logic/session';
 import type { WorkoutId } from '../types';
+import { cycleOn, normalizePeriods, phaseNote, toDay } from '../logic/cycle';
+import { daysSinceMeasure } from '../logic/body';
+import { CardioSheet } from '../components/CardioSheet';
 
 const DAY = 86_400_000;
 
-export function Home({ onGoSettings }: { onGoSettings: () => void }) {
+export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onGoBody: () => void }) {
   const { data, patch, get } = useStore();
   const [other, setOther] = useState(false);
+  const [cardio, setCardio] = useState(false);
+  const today = toDay();
+  const periods = data.body.periods;
+  const cyc = cycleOn(periods, today);
+  const startedToday = periods.includes(today);
+  const togglePeriod = () => {
+    const body = get().body;
+    patch({ body: { ...body, periods: startedToday ? body.periods.filter((p) => p !== today) : normalizePeriods([...body.periods, today]) } });
+  };
+  const sinceMeasure = daysSinceMeasure(data.body.measurements, today);
+  const measureDue = (sinceMeasure == null || sinceMeasure >= 7) && data.meta.measureSnooze !== today;
+  const snooze = () => patch({ meta: { ...get().meta, measureSnooze: today } });
   const nextId = nextWorkout(data.meta.lastWorkoutId);
   const wo = data.program.workouts.find((w) => w.id === nextId)!;
   const lastSession = data.sessions[data.sessions.length - 1];
@@ -34,6 +49,23 @@ export function Home({ onGoSettings }: { onGoSettings: () => void }) {
           <span>☁️</span>
           <span>עברו יותר מ-30 יום מהגיבוי האחרון. כדאי לגבות עכשיו (לוקח רגע).</span>
         </button>
+      )}
+
+      <div className="card cycle-card">
+        {cyc && <p className="phase-line">🌸 {phaseNote(cyc)}</p>}
+        <button className={`btn small ${startedToday ? 'ghost' : 'soft'}`} onClick={togglePeriod}>
+          {startedToday ? '✓ סומן שהמחזור התחיל היום (ביטול)' : 'המחזור התחיל היום'}
+        </button>
+      </div>
+
+      {measureDue && (
+        <div className="banner">
+          <span>📏</span>
+          <button className="banner-text" onClick={onGoBody}>
+            {sinceMeasure == null ? 'אפשר להתחיל לעקוב אחרי מדידות (פעם בשבוע).' : `עבר שבוע מהמדידה האחרונה. זמן למדידה חדשה?`}
+          </button>
+          <button className="icon-btn" aria-label="לא היום" onClick={snooze}>✕</button>
+        </div>
       )}
 
       <div className="card hero">
@@ -67,6 +99,9 @@ export function Home({ onGoSettings }: { onGoSettings: () => void }) {
       ) : (
         <button className="btn ghost" onClick={() => setOther(true)}>אימון אחר</button>
       )}
+
+      <button className="btn soft" onClick={() => setCardio(true)}>🏃‍♀️ רישום אימון אירובי</button>
+      <CardioSheet open={cardio} onClose={() => setCardio(false)} />
 
       {lastSession && (
         <p className="muted center">

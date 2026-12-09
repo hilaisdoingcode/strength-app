@@ -141,9 +141,13 @@ export interface Session {
   workoutId: WorkoutId;
   startedAt: string;
   endedAt?: string;
-  /** In the protected cycle window (filled in phase 4). */
+  /** In the protected cycle window. */
   protected: boolean;
+  /** Cycle phase on the day of the workout (CyclePhase), and the cycle day. */
   phase?: string;
+  cycleDay?: number;
+  /** Calories burned (from the watch), optional. */
+  kcal?: number;
   exercises: ExerciseLog[];
   /** Which exercise screen is open (null = the workout list). */
   openSlot: string | null;
@@ -155,6 +159,38 @@ export interface Meta {
   lastWorkoutId?: WorkoutId;
   lastBackupAt?: string;
   lastVariant: Record<string, string>;
+  /** Dismissed "time to measure" reminder for this date. */
+  measureSnooze?: string;
+}
+
+export type MeasureKey = 'waist' | 'hips' | 'thigh' | 'belly' | 'arm';
+
+export interface Measurement {
+  date: string;
+  values: Partial<Record<MeasureKey, number>>;
+}
+
+export type CardioType = 'walk' | 'run' | 'bike' | 'elliptical' | 'stairs' | 'swim' | 'class' | 'other';
+
+export interface CardioLog {
+  id: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  type: CardioType;
+  minutes: number;
+  kcal?: number;
+  km?: number;
+  note?: string;
+}
+
+/** Everything outside the strength program. Dates are local 'YYYY-MM-DD'. */
+export interface Body {
+  periods: string[];
+  weights: { date: string; kg: number }[];
+  measurements: Measurement[];
+  cardio: CardioLog[];
+  /** Calories eaten per day (typed in from Lose It!). */
+  intake: { date: string; kcal: number }[];
 }
 
 export interface AppData {
@@ -163,4 +199,5 @@ export interface AppData {
   sessions: Session[];
   active: Session | null;
   meta: Meta;
+  body: Body;
 }

@@ -16,6 +16,7 @@ import { uid } from './format';
 import { evaluateExercise } from './progression';
 import { personalRecords, statsOf } from './records';
 import { estimateState, needsEstimate, refinedFactor } from './calibration';
+import { cycleOn, toDay } from './cycle';
 
 export function buildSets(def: ExerciseDef, blocks: BlockTarget[]): SetLog[] {
   const sets: SetLog[] = [];
@@ -96,13 +97,16 @@ export function lastFreeSets(name: string, sessions: Session[]): FreeItem | null
   return null;
 }
 
-export function startSession(data: AppData, workoutId: WorkoutId): Session {
+export function startSession(data: AppData, workoutId: WorkoutId, now = new Date()): Session {
   const wo = data.program.workouts.find((w) => w.id === workoutId)!;
+  const cyc = cycleOn(data.body?.periods ?? [], toDay(now));
   return {
     id: uid(),
     workoutId,
-    startedAt: new Date().toISOString(),
-    protected: false,
+    startedAt: now.toISOString(),
+    protected: !!cyc?.protected,
+    phase: cyc?.phase,
+    cycleDay: cyc?.day,
     exercises: wo.slots.map((slot) => {
       const exId = slot.variants.includes(data.meta.lastVariant[slot.id]) ? data.meta.lastVariant[slot.id] : slot.variants[0];
       const def = data.program.exercises[exId];

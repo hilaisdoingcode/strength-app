@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import type { AppData, Program, Session } from '../types';
+import type { AppData, Body, Program, Session } from '../types';
 import { migrateProgram, seedProgram, seedStates } from './program';
 
 const DB_NAME = 'strength-app';
@@ -15,7 +15,12 @@ function db() {
   return dbPromise;
 }
 
-export type KvKey = 'program' | 'states' | 'meta' | 'active';
+export type KvKey = 'program' | 'states' | 'meta' | 'active' | 'body';
+
+export const emptyBody = (): Body => ({ periods: [], weights: [], measurements: [], cardio: [], intake: [] });
+
+/** Fill in parts of Body that an older version (or backup) didn't have. */
+export const withBody = (b: Partial<Body> | null | undefined): Body => ({ ...emptyBody(), ...(b ?? {}) });
 
 export async function kvSet(key: KvKey, value: unknown) {
   await (await db()).put('kv', value, key);
@@ -27,11 +32,12 @@ export async function putSession(s: Session) {
 
 export async function loadAll(): Promise<AppData> {
   const d = await db();
-  const [program, states, meta, active, sessions] = await Promise.all([
+  const [program, states, meta, active, body, sessions] = await Promise.all([
     d.get('kv', 'program'),
     d.get('kv', 'states'),
     d.get('kv', 'meta'),
     d.get('kv', 'active'),
+    d.get('kv', 'body'),
     d.getAll('sessions'),
   ]);
   const migrated = program ? migrateProgram(program as Program) : undefined;
@@ -40,6 +46,7 @@ export async function loadAll(): Promise<AppData> {
     states: states ?? seedStates(),
     meta: meta ?? { installedAt: new Date().toISOString(), onboarded: false, lastVariant: {} },
     active: active ?? null,
+    body: withBody(body as Partial<Body> | undefined),
     sessions: (sessions as Session[]).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
   };
   if (!program || migrated !== program) await kvSet('program', data.program);
@@ -57,6 +64,7 @@ export async function saveAll(data: AppData) {
   await kv.put(data.states, 'states');
   await kv.put(data.meta, 'meta');
   await kv.put(data.active, 'active');
+  await kv.put(data.body, 'body');
   const ss = tx.objectStore('sessions');
   await ss.clear();
   for (const s of data.sessions) await ss.put(s);

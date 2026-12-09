@@ -545,3 +545,46 @@ section { display: flex; flex-direction: column; gap: 6px; }
 .vi-sub { font-size: 13px; color: var(--muted); }
 .custom-form { display: flex; flex-direction: column; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+
+/* ---------- phase 4: cycle, body ---------- */
+.btn.soft { background: var(--accent-soft); color: var(--accent-deep); }
+.cycle-card { display: flex; flex-direction: column; gap: 10px; background: var(--pink-soft); box-shadow: none; }
+.cycle-card .btn.soft { background: var(--card); color: var(--pink-deep); }
+.phase-line { margin: 0; font-size: 15px; line-height: 1.5; color: var(--pink-deep); font-weight: 600; }
+.soft-box { background: var(--pink-soft); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; }
+.banner-text { flex: 1; text-align: start; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.banner .icon-btn { width: 30px; height: 30px; font-size: 12px; box-shadow: none; background: transparent; color: inherit; }
+.body-card { display: flex; flex-direction: column; gap: 10px; }
+.inline-entry { display: flex; gap: 10px; align-items: flex-end; }
+.inline-entry > :first-child { flex: 1; }
+.inline-entry .btn { flex: none; min-width: 96px; }
+.trend-row { display: flex; gap: 8px; }
+.trend-row > div { flex: 1; display: flex; flex-direction: column; align-items: center; background: var(--bg); border-radius: 14px; padding: 8px; font-size: 13px; }
+.trend-row strong { font-size: 20px; }
+.down { color: var(--mint-deep); }
+.up { color: var(--lilac-deep); }
+.chart { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-tick { font-size: 10px; fill: var(--muted); font-family: inherit; }
+.chart-band { fill: var(--pink-soft); opacity: 0.8; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.legend .bar { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.legend .bar.band { height: 10px; background: var(--pink-soft); }
+.gentle { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.due { color: var(--pink-deep); }
+.measure-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.measure-table th { font-size: 12px; color: var(--muted); font-weight: 600; text-align: center; padding-bottom: 4px; }
+.measure-table td { padding: 6px 2px; border-top: 1px solid var(--line); text-align: center; }
+.measure-table td:first-child { text-align: start; }
+.measure-row { display: flex; gap: 8px; align-items: flex-end; }
+.measure-row > :first-child { flex: 1; }
+.period-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.period-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--pink-soft); color: var(--pink-deep); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 14px; font-weight: 600; }
+.period-chip button { background: none; border: 0; color: inherit; font-size: 11px; opacity: 0.7; padding: 2px 6px; cursor: pointer; }
+input[type='date'].text-input { min-height: 48px; }
+.cardio-row { display: flex; justify-content: space-between; gap: 8px; background: var(--bg); border: 0; border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--text); cursor: pointer; text-align: start; }
+.cardio-row .muted { font-size: 13px; }
+.hist-card.cardio .hero-letter { background: var(--sky-soft, #e3f1fb); }
+.kcal-card { display: flex; flex-direction: column; gap: 8px; }

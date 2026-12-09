@@ -4,6 +4,7 @@ import { targetText } from '../logic/format';
 import { finishSession, hasProgress } from '../logic/session';
 import { Header } from '../components/ui';
 import type { ExerciseLog } from '../types';
+import { cycleOn, phaseNote, toDay } from '../logic/cycle';
 
 export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) => void }) {
   const { data, patch, get, addSession } = useStore();
@@ -47,10 +48,13 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
   };
 
   const firstPending = s.exercises.find((e) => e.status === 'pending');
+  const cyc = cycleOn(data.body.periods, toDay(new Date(s.startedAt)));
 
   return (
     <div className={`page with-bottom-bar w-${s.workoutId}`}>
       <Header title={`אימון ${s.workoutId} · ${wo.name}`} sub={minutes ? `${minutes} דקות מתחילת האימון` : 'האימון התחיל'} />
+
+      {cyc && (cyc.protected || cyc.phase === 'follicular') && <p className="phase-line soft-box">🌸 {phaseNote(cyc)}</p>}
 
       <div className="list">
         {s.exercises.map((log, i) => {
@@ -64,7 +68,7 @@ export function WorkoutScreen({ onFinished }: { onFinished: (sessionId: string) 
             <div key={log.slotId} className={`card ex-card ${status}`}>
               <button className="ex-main" onClick={() => open(log.slotId)}>
                 <div className="ex-name">
-                  {slot.name}
+                  {def.id === slot.variants[0] || def.kind === 'free' ? slot.name : def.name}
                   {def.variantLabel && slot.variants.length > 1 && <span className="ex-variant"> · {def.variantLabel}</span>}
                 </div>
                 <div className="ex-sub">

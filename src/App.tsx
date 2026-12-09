@@ -5,12 +5,13 @@ import { useWakeLock } from './hooks';
 import { Home } from './screens/Home';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
+import { Body } from './screens/Body';
 import { Onboarding } from './screens/Onboarding';
 import { WorkoutScreen } from './screens/WorkoutScreen';
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { SessionView } from './screens/SessionView';
 
-type Tab = 'home' | 'history' | 'settings';
+type Tab = 'home' | 'history' | 'body' | 'settings';
 type View = { tab: Tab; session?: { id: string; fresh: boolean } };
 
 function Shell() {
@@ -38,7 +39,8 @@ function Shell() {
 
   return (
     <>
-      {view.tab === 'home' && <Home onGoSettings={() => setView({ tab: 'settings' })} />}
+      {view.tab === 'home' && <Home onGoSettings={() => setView({ tab: 'settings' })} onGoBody={() => setView({ tab: 'body' })} />}
+      {view.tab === 'body' && <Body />}
       {view.tab === 'history' && <History onOpen={(id) => setView({ tab: 'history', session: { id, fresh: false } })} />}
       {view.tab === 'settings' && <Settings />}
       <nav className="tabbar">
@@ -46,6 +48,7 @@ function Shell() {
           [
             ['home', 'בית', '🏠'],
             ['history', 'היסטוריה', '📖'],
+            ['body', 'גוף', '🌱'],
             ['settings', 'הגדרות', '⚙️'],
           ] as const
         ).map(([tab, label, icon]) => (

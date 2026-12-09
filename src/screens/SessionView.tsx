@@ -3,10 +3,10 @@ import { useStore } from '../store';
 import { blockLabel, DIFFICULTY_LABELS, fmtDayName, targetText } from '../logic/format';
 import { describeSets, lastLogFor } from '../logic/records';
 import { ExerciseEditor } from '../components/ExerciseEditor';
-import { Header, Sheet } from '../components/ui';
+import { Header, Sheet, Stepper } from '../components/ui';
 
 export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; fresh?: boolean; onClose: () => void }) {
-  const { data } = useStore();
+  const { data, addSession } = useStore();
   const [editing, setEditing] = useState<string | null>(null);
   const s = data.sessions.find((x) => x.id === sessionId);
   if (!s) return null;
@@ -25,6 +25,11 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
         <div><strong>{minutes}</strong><span>דקות</span></div>
         <div><strong>{done.length}</strong><span>תרגילים</span></div>
         <div><strong>{sets}</strong><span>סטים</span></div>
+      </div>
+
+      <div className="card kcal-card">
+        <Stepper value={s.kcal ?? 0} step={10} label="🔥 קלוריות שנשרפו (מהשעון, לא חובה)" onChange={(v) => addSession({ ...s, kcal: v > 0 ? v : undefined })} />
+        {s.protected && <p className="muted small-text">🌸 האימון היה בחלון שלפני/בזמן מחזור, אז תוצאה חלשה לא הורידה משקל.</p>}
       </div>
 
       {prs.length > 0 && (
