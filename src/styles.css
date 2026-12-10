@@ -42,6 +42,11 @@
   --on-accent: #fff;
 
   --shadow: 0 8px 24px rgba(84, 0, 54, 0.08);
+  --btn-shadow: 0 6px 16px rgba(84, 0, 54, 0.12);
+  --bar-bg: rgba(255, 251, 238, 0.92);
+  --backdrop: rgba(58, 10, 42, 0.3);
+  --hero-bg: var(--accent-soft);
+  --primary-bg: var(--accent-strong);
   --radius: 22px;
   font-family: 'Heebo Variable', system-ui, sans-serif;
   color: var(--text);
@@ -53,6 +58,8 @@
 .w-A { --accent: #b02e74; --accent-soft: #f3c3dc; --accent-deep: var(--berry); --accent-strong: var(--berry); --on-accent: #fff; }
 .w-B { --accent: #5e1745; --accent-soft: #e3cbdc; --accent-deep: var(--plum); --accent-strong: var(--plum); --on-accent: var(--cream); }
 .w-C { --accent: #2e4a7d; --accent-soft: #dbe3f1; --accent-deep: #1b2f57; --accent-strong: #1f3a6b; --on-accent: var(--cream); }
+/* re-resolve the derived backgrounds per workout (custom properties resolve where they are declared) */
+.w-A, .w-B, .w-C { --hero-bg: var(--accent-soft); --primary-bg: var(--accent-strong); }
 
 * { box-sizing: border-box; }
 
@@ -141,9 +148,9 @@ section { display: flex; flex-direction: column; gap: 6px; }
 }
 .btn:active { transform: scale(0.97); }
 .btn.primary {
-  background: var(--accent-strong);
+  background: var(--primary-bg);
   color: var(--on-accent);
-  box-shadow: 0 6px 16px rgba(84, 0, 54, 0.12);
+  box-shadow: var(--btn-shadow);
 }
 .btn.secondary { background: var(--card); box-shadow: var(--shadow); }
 .btn.ghost { background: transparent; color: var(--accent-deep); }
@@ -185,7 +192,7 @@ section { display: flex; flex-direction: column; gap: 6px; }
   display: flex;
   justify-content: space-around;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 6px);
-  background: rgba(255, 251, 238, 0.92);
+  background: var(--bar-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
@@ -217,7 +224,7 @@ section { display: flex; flex-direction: column; gap: 6px; }
 .flowers { font-size: 22px; letter-spacing: 4px; }
 .hero {
   padding: 22px;
-  background: var(--accent-soft);
+  background: var(--hero-bg);
 }
 .hero-kicker { color: var(--accent-deep); font-size: 14px; font-weight: 700; }
 .hero-title { font-size: 26px; font-weight: 900; display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
@@ -499,7 +506,7 @@ section { display: flex; flex-direction: column; gap: 6px; }
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(58, 10, 42, 0.3);
+  background: var(--backdrop);
   z-index: 50;
   display: flex;
   align-items: flex-end;
@@ -676,3 +683,103 @@ input[type='date'].text-input { min-height: 48px; }
 .restore-box { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .restore-box p { margin: 0; }
 .restore-box .btn.soft { background: var(--card); }
+
+/* ================= themes ================= */
+/* Spring: the earlier lively pastels, with soft gradients and flowers. */
+[data-theme='spring'] {
+  --bg: #fffaf4;
+  --card: #ffffff;
+  --text: #4a3a44;
+  --muted: #9a8a94;
+  --line: #f2e6e4;
+  --field: #fff8f3;
+  --cream: #fffaf4;
+  --plum: #8a3ea6;
+  --berry: #c9567b;
+  --pink: #f49ab3;
+  --pink-soft: #fde6ee;
+  --pink-deep: #c9567b;
+  --peach: #f8b48a;
+  --peach-soft: #feeadc;
+  --peach-deep: #c96f3e;
+  --mint: #DAFBB8;
+  --mint-soft: #f0fde3;
+  --mint-deep: #4a7a1f;
+  --lilac: #EFC2FC;
+  --lilac-soft: #fbedfe;
+  --lilac-deep: #8a3ea6;
+  --butter: #f6d36b;
+  --butter-soft: #fdf3d2;
+  --sky: #8cc6ec;
+  --sky-soft: #e1f1fc;
+  --sky-deep: #3f7fa8;
+  --coral: #f08a7e;
+  --accent: var(--pink);
+  --accent-soft: var(--pink-soft);
+  --accent-deep: var(--pink-deep);
+  --accent-strong: #e67e9d;
+  --on-accent: #fff;
+  --shadow: 0 8px 24px rgba(201, 86, 123, 0.09);
+  --btn-shadow: 0 6px 16px rgba(201, 86, 123, 0.18);
+  --bar-bg: rgba(255, 255, 255, 0.9);
+  --backdrop: rgba(74, 58, 68, 0.25);
+}
+[data-theme='spring'] .w-A { --accent: var(--pink); --accent-soft: var(--pink-soft); --accent-deep: var(--pink-deep); --accent-strong: #e67e9d; --on-accent: #fff; }
+[data-theme='spring'] .w-B { --accent: var(--lilac); --accent-soft: var(--lilac-soft); --accent-deep: var(--lilac-deep); --accent-strong: #e2a6f5; --on-accent: #fff; }
+[data-theme='spring'] .w-C { --accent: #b9ec85; --accent-soft: var(--mint-soft); --accent-deep: var(--mint-deep); --accent-strong: #9fd86a; --on-accent: #2f5410; }
+[data-theme='spring'], [data-theme='spring'] .w-A, [data-theme='spring'] .w-B, [data-theme='spring'] .w-C {
+  --hero-bg: linear-gradient(140deg, var(--accent-soft) 0%, #ffffff 120%);
+  --primary-bg: linear-gradient(135deg, var(--accent-strong), var(--accent));
+}
+
+/* Autumn: warm browns, rust and ochre. */
+[data-theme='autumn'] {
+  --bg: #faf3e8;
+  --card: #fffdf9;
+  --text: #3b2418;
+  --muted: #8a7566;
+  --line: #ecdcc8;
+  --field: #fdf8f0;
+  --cream: #faf3e8;
+  --plum: #5c3a21;
+  --berry: #a0442a;
+  --pink: #c9714f;
+  --pink-soft: #f6e1d6;
+  --pink-deep: #8f3a22;
+  --peach: #c9774f;
+  --peach-soft: #f7e3d6;
+  --peach-deep: #93451f;
+  --mint: #c4cb92;
+  --mint-soft: #eef0dc;
+  --mint-deep: #4f5a22;
+  --lilac: #7a2e3a;
+  --lilac-soft: #f1dfe0;
+  --lilac-deep: #5e1f2a;
+  --butter: #c98b2b;
+  --butter-soft: #f8ecd2;
+  --sky: #6f8f8a;
+  --sky-soft: #e3ecea;
+  --sky-deep: #44605b;
+  --coral: #b5482c;
+  --accent: var(--pink);
+  --accent-soft: var(--pink-soft);
+  --accent-deep: var(--pink-deep);
+  --accent-strong: var(--berry);
+  --on-accent: #fffaf2;
+  --shadow: 0 8px 24px rgba(92, 58, 33, 0.09);
+  --btn-shadow: 0 6px 16px rgba(92, 58, 33, 0.16);
+  --bar-bg: rgba(250, 243, 232, 0.93);
+  --backdrop: rgba(59, 36, 24, 0.3);
+}
+[data-theme='autumn'] .w-A { --accent: #b4553a; --accent-soft: #f3d6c9; --accent-deep: #8a321c; --accent-strong: #a0442a; --on-accent: #fffaf2; }
+[data-theme='autumn'] .w-B { --accent: #7a5236; --accent-soft: #eadbcb; --accent-deep: #4a2e18; --accent-strong: #5c3a21; --on-accent: #fffaf2; }
+[data-theme='autumn'] .w-C { --accent: #c9952f; --accent-soft: #f6e6c4; --accent-deep: #7a5410; --accent-strong: #b9831f; --on-accent: #3b2418; }
+
+/* theme picker */
+.theme-list { display: flex; flex-direction: column; gap: 8px; }
+.theme-opt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 2px solid transparent; box-shadow: var(--shadow); text-align: start; font: inherit; color: inherit; }
+.theme-opt.on { border-color: var(--accent-deep); }
+.theme-opt .t-name { flex: 1; font-weight: 800; }
+.theme-opt .t-emoji { font-size: 20px; }
+.swatches { display: flex; gap: 4px; }
+.swatches span { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.08); }

@@ -1,5 +1,10 @@
-/** A short shower of falling ✨ sparkles (after finishing a workout). Purely decorative. */
+import { useStore } from '../store';
+import { themeOf } from '../logic/theme';
+
+/** A short shower of falling emojis after finishing a workout (✨, flowers or leaves, by theme). Decorative. */
 export function Glitter() {
+  const { data } = useStore();
+  const items = themeOf(data.meta.theme).falling;
   return (
     <div className="glitter" aria-hidden>
       {Array.from({ length: 30 }, (_, i) => (
@@ -12,7 +17,7 @@ export function Glitter() {
             animationDuration: `${2.4 + ((i * 13) % 14) / 10}s, ${0.6 + (i % 5) / 10}s`,
           }}
         >
-          ✨
+          {items[i % items.length]}
         </span>
       ))}
     </div>

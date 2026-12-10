@@ -5,6 +5,7 @@ import { describeSets, lastLogFor } from '../logic/records';
 import { ExerciseEditor } from '../components/ExerciseEditor';
 import { Header, Sheet, Stepper } from '../components/ui';
 import { Glitter } from '../components/Glitter';
+import { themeOf } from '../logic/theme';
 import { EditSession } from './EditSession';
 import { deleteSession } from '../logic/session';
 
@@ -33,7 +34,7 @@ export function SessionView({ sessionId, fresh, onClose }: { sessionId: string; 
   return (
     <div className={`page with-bottom-bar w-${s.workoutId}`}>
       {fresh && <Glitter />}
-      <Header title={fresh ? 'כל הכבוד! 🌸' : `אימון ${s.workoutId} · ${wo.name}`} sub={fmtDayName(s.startedAt)} onBack={fresh ? undefined : onClose} />
+      <Header title={fresh ? `כל הכבוד! ${themeOf(data.meta.theme).mark}` : `אימון ${s.workoutId} · ${wo.name}`} sub={fmtDayName(s.startedAt)} onBack={fresh ? undefined : onClose} />
 
       <div className="card stats">
         <div><strong>{minutes}</strong><span>דקות</span></div>

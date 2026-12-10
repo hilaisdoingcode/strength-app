@@ -153,6 +153,8 @@ export interface Session {
   openSlot: string | null;
 }
 
+export type ThemeId = 'default' | 'spring' | 'autumn';
+
 export interface Meta {
   installedAt: string;
   onboarded: boolean;
@@ -161,6 +163,8 @@ export interface Meta {
   lastVariant: Record<string, string>;
   /** Dismissed "time to measure" reminder for this date. */
   measureSnooze?: string;
+  /** Look of the app. */
+  theme?: ThemeId;
 }
 
 export type MeasureKey = 'waist' | 'hips' | 'thigh' | 'belly' | 'arm';

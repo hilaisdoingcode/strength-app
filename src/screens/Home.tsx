@@ -5,6 +5,7 @@ import { nextWorkout } from '../logic/rotation';
 import { startSession } from '../logic/session';
 import type { WorkoutId } from '../types';
 import { daysBetween, toDay } from '../logic/cycle';
+import { themeOf } from '../logic/theme';
 import { daysSinceMeasure } from '../logic/body';
 import { CardioSheet } from '../components/CardioSheet';
 
@@ -35,7 +36,7 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
       <div className="home-head">
         <div className="muted">{fmtDayName(new Date().toISOString())}</div>
         <h1 className="hello">היוש!</h1>
-        <div className="flowers" aria-hidden>🏋️‍♀️🔮✨💪💜🧘‍♀️</div>
+        <div className="flowers" aria-hidden>{themeOf(data.meta.theme).greeting}</div>
       </div>
 
       {needsBackup && (

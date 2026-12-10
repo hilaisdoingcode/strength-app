@@ -4,6 +4,7 @@ import { requestPersistence } from '../data/db';
 import { ProgramList } from '../components/ProgramList';
 import { Header } from '../components/ui';
 import { useRestore } from '../components/Restore';
+import { themeOf } from '../logic/theme';
 
 export function Onboarding() {
   const { patch, get } = useStore();
@@ -21,7 +22,7 @@ export function Onboarding() {
     return (
       <div className="page center-page">
         <div className="card welcome pop">
-          <div className="emoji">💪✨</div>
+          <div className="emoji">💪{themeOf(get().meta.theme).mark}</div>
           <h1>היוש!</h1>
           <p>
             זו האפליקציה האישית שלך לאימוני כוח. היא זוכרת מה עשית בכל אימון, ומחשבת לבד מה לעשות בפעם הבאה.

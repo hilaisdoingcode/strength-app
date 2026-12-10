@@ -8,6 +8,7 @@ import { Header, Segmented } from '../components/ui';
 import { ProgramList } from '../components/ProgramList';
 import { APP_VERSION } from '../version';
 import { Help } from '../components/Help';
+import { THEMES } from '../logic/theme';
 import type { WorkoutId } from '../types';
 
 export function Settings() {
@@ -70,6 +71,32 @@ export function Settings() {
             </div>
           </details>
           {msg && <p className="toast-line">{msg}</p>}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="section-title">ערכת נושא</h2>
+        <div className="theme-list">
+          {THEMES.map((t) => {
+            const on = (data.meta.theme ?? 'default') === t.id;
+            return (
+              <button
+                key={t.id}
+                className={`theme-opt${on ? ' on' : ''}`}
+                aria-pressed={on}
+                onClick={() => patch({ meta: { ...get().meta, theme: t.id } })}
+              >
+                <span className="t-emoji">{t.mark}</span>
+                <span className="t-name">{t.label}</span>
+                <span className="swatches">
+                  {t.swatches.map((c) => (
+                    <span key={c} style={{ background: c }} />
+                  ))}
+                </span>
+                {on && <span className="muted">✓</span>}
+              </button>
+            );
+          })}
         </div>
       </section>
 

@@ -12,6 +12,7 @@ import { Onboarding } from './screens/Onboarding';
 import { WorkoutScreen } from './screens/WorkoutScreen';
 import { ExerciseScreen } from './screens/ExerciseScreen';
 import { SessionView } from './screens/SessionView';
+import { applyTheme } from './logic/theme';
 
 type Tab = 'home' | 'history' | 'progress' | 'body' | 'settings';
 type View = { tab: Tab; session?: { id: string; fresh: boolean } };
@@ -20,6 +21,7 @@ function Shell() {
   const { data } = useStore();
   const [view, setView] = useState<View>({ tab: 'home' });
   useWakeLock(!!data.active);
+  useEffect(() => applyTheme(data.meta.theme), [data.meta.theme]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
