@@ -685,52 +685,67 @@ input[type='date'].text-input { min-height: 48px; }
 .restore-box .btn.soft { background: var(--card); }
 
 /* ================= themes ================= */
-/* Spring: the earlier lively pastels, with soft gradients and flowers. */
+/* Spring: the user's Pantone set: Rosy Future, Daiquiri Green, Lavender Oil, Limpet Shell, Dragon Fire,
+   on Anise Flower, with small Hibiscus touches. Soft gradients allowed here. */
 [data-theme='spring'] {
-  --bg: #fffaf4;
-  --card: #ffffff;
-  --text: #4a3a44;
-  --muted: #9a8a94;
-  --line: #f2e6e4;
-  --field: #fff8f3;
-  --cream: #fffaf4;
-  --plum: #8a3ea6;
-  --berry: #c9567b;
-  --pink: #f49ab3;
-  --pink-soft: #fde6ee;
-  --pink-deep: #c9567b;
-  --peach: #f8b48a;
-  --peach-soft: #feeadc;
-  --peach-deep: #c96f3e;
-  --mint: #DAFBB8;
-  --mint-soft: #f0fde3;
-  --mint-deep: #4a7a1f;
-  --lilac: #EFC2FC;
-  --lilac-soft: #fbedfe;
-  --lilac-deep: #8a3ea6;
-  --butter: #f6d36b;
-  --butter-soft: #fdf3d2;
-  --sky: #8cc6ec;
-  --sky-soft: #e1f1fc;
-  --sky-deep: #3f7fa8;
-  --coral: #f08a7e;
-  --accent: var(--pink);
+  --bg: #F4E3B5;
+  --card: #fffcf4;
+  --text: #43333a;
+  --muted: #8a7b6c;
+  --line: #ead9a8;
+  --field: #fff9ec;
+  --cream: #fff9ec;
+  --rosy: #F27D9B;
+  --daiquiri: #C9D77E;
+  --lavender: #C3A6CD;
+  --limpet: #98DDDE;
+  --dragon: #FC642D;
+  --hibiscus: #DD3848;
+  --plum: #6e4a7e;
+  --berry: #b8405f;
+  --pink: var(--rosy);
+  --pink-soft: #fde3ea;
+  --pink-deep: #b8405f;
+  --peach: var(--dragon);
+  --peach-soft: #ffe2d4;
+  --peach-deep: #b3400f;
+  /* done: Limpet Shell */
+  --mint: var(--limpet);
+  --mint-soft: #e2f6f6;
+  --mint-deep: #1f6c6d;
+  --lilac: var(--lavender);
+  --lilac-soft: #f2eaf5;
+  --lilac-deep: #6e4a7e;
+  --butter: #f2c14e;
+  --butter-soft: #fdf2d3;
+  --sky: var(--limpet);
+  --sky-soft: #e2f6f6;
+  --sky-deep: #1f6c6d;
+  --coral: var(--hibiscus);
+  --accent: var(--rosy);
   --accent-soft: var(--pink-soft);
   --accent-deep: var(--pink-deep);
-  --accent-strong: #e67e9d;
+  --accent-strong: #ec6b8c;
   --on-accent: #fff;
-  --shadow: 0 8px 24px rgba(201, 86, 123, 0.09);
-  --btn-shadow: 0 6px 16px rgba(201, 86, 123, 0.18);
-  --bar-bg: rgba(255, 255, 255, 0.9);
-  --backdrop: rgba(74, 58, 68, 0.25);
+  --shadow: 0 8px 24px rgba(160, 110, 40, 0.1);
+  --btn-shadow: 0 6px 16px rgba(221, 56, 72, 0.18);
+  --bar-bg: rgba(255, 249, 236, 0.93);
+  --backdrop: rgba(67, 51, 58, 0.28);
 }
-[data-theme='spring'] .w-A { --accent: var(--pink); --accent-soft: var(--pink-soft); --accent-deep: var(--pink-deep); --accent-strong: #e67e9d; --on-accent: #fff; }
-[data-theme='spring'] .w-B { --accent: var(--lilac); --accent-soft: var(--lilac-soft); --accent-deep: var(--lilac-deep); --accent-strong: #e2a6f5; --on-accent: #fff; }
-[data-theme='spring'] .w-C { --accent: #b9ec85; --accent-soft: var(--mint-soft); --accent-deep: var(--mint-deep); --accent-strong: #9fd86a; --on-accent: #2f5410; }
+/* A Rosy Future · B Lavender Oil · C Daiquiri Green */
+[data-theme='spring'] .w-A { --accent: var(--rosy); --accent-soft: #fde3ea; --accent-deep: #b8405f; --accent-strong: #ec6b8c; --on-accent: #fff; }
+[data-theme='spring'] .w-B { --accent: var(--lavender); --accent-soft: #f2eaf5; --accent-deep: #6e4a7e; --accent-strong: #b893c4; --on-accent: #3f2a49; }
+[data-theme='spring'] .w-C { --accent: var(--daiquiri); --accent-soft: #f1f5d9; --accent-deep: #55621a; --accent-strong: #bccc63; --on-accent: #33400a; }
 [data-theme='spring'], [data-theme='spring'] .w-A, [data-theme='spring'] .w-B, [data-theme='spring'] .w-C {
-  --hero-bg: linear-gradient(140deg, var(--accent-soft) 0%, #ffffff 120%);
+  --hero-bg: linear-gradient(140deg, var(--accent-soft) 0%, #fffcf4 120%);
   --primary-bg: linear-gradient(135deg, var(--accent-strong), var(--accent));
 }
+/* small Hibiscus touches */
+[data-theme='spring'] .hello,
+[data-theme='spring'] .month-head,
+[data-theme='spring'] .pr-card h3 { color: var(--hibiscus); }
+[data-theme='spring'] .tabbar button.on { color: var(--hibiscus); }
+[data-theme='spring'] .tabbar button.on .tab-icon { background: #fbd9dd; }
 
 /* Autumn: the user's Pantone set: Vintage Sisters, Terrarium Moss, Ice Blue, Merlot, Aubergine Gleam. */
 [data-theme='autumn'] {
@@ -791,3 +806,4 @@ input[type='date'].text-input { min-height: 48px; }
 .theme-opt .t-emoji { font-size: 20px; }
 .swatches { display: flex; gap: 4px; }
 .swatches span { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.08); }
+[data-theme='spring'] .btn.soft { background: #ffe2d4; color: #b3400f; }

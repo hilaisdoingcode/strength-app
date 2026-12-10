@@ -31,8 +31,8 @@ export const THEMES: Theme[] = [
     greeting: '🌷🌼🌸🌿🦋',
     mark: '🌸',
     falling: ['🌸', '🌷', '🌼', '🌸', '💮', '🌸'],
-    themeColor: '#fffaf4',
-    swatches: ['#e67e9d', '#EFC2FC', '#DAFBB8', '#fffaf4'],
+    themeColor: '#F4E3B5',
+    swatches: ['#F27D9B', '#C3A6CD', '#C9D77E', '#98DDDE', '#FC642D', '#F4E3B5'],
   },
   {
     id: 'autumn',
