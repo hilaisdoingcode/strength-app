@@ -688,15 +688,15 @@ input[type='date'].text-input { min-height: 48px; }
 /* Spring: the user's Pantone set: Rosy Future, Daiquiri Green, Lavender Oil, Limpet Shell, Dragon Fire,
    on Anise Flower, with small Hibiscus touches. Soft gradients allowed here. */
 [data-theme='spring'] {
-  --bg: #F4E3B5;
+  --bg: #FBF4DE;
   --card: #fffcf4;
   --text: #43333a;
   --muted: #8a7b6c;
-  --line: #ead9a8;
+  --line: #efe4c4;
   --field: #fff9ec;
   --cream: #fff9ec;
   --rosy: #F27D9B;
-  --daiquiri: #C9D77E;
+  --daiquiri: #C6E35A;
   --lavender: #C3A6CD;
   --limpet: #98DDDE;
   --dragon: #FC642D;
@@ -727,15 +727,15 @@ input[type='date'].text-input { min-height: 48px; }
   --accent-deep: var(--pink-deep);
   --accent-strong: #ec6b8c;
   --on-accent: #fff;
-  --shadow: 0 8px 24px rgba(160, 110, 40, 0.1);
+  --shadow: 0 8px 24px rgba(160, 120, 50, 0.08);
   --btn-shadow: 0 6px 16px rgba(221, 56, 72, 0.18);
-  --bar-bg: rgba(255, 249, 236, 0.93);
+  --bar-bg: rgba(253, 249, 236, 0.94);
   --backdrop: rgba(67, 51, 58, 0.28);
 }
 /* A Rosy Future · B Lavender Oil · C Daiquiri Green */
 [data-theme='spring'] .w-A { --accent: var(--rosy); --accent-soft: #fde3ea; --accent-deep: #b8405f; --accent-strong: #ec6b8c; --on-accent: #fff; }
 [data-theme='spring'] .w-B { --accent: var(--lavender); --accent-soft: #f2eaf5; --accent-deep: #6e4a7e; --accent-strong: #b893c4; --on-accent: #3f2a49; }
-[data-theme='spring'] .w-C { --accent: var(--daiquiri); --accent-soft: #f1f5d9; --accent-deep: #55621a; --accent-strong: #bccc63; --on-accent: #33400a; }
+[data-theme='spring'] .w-C { --accent: var(--daiquiri); --accent-soft: #eff8cf; --accent-deep: #4a6410; --accent-strong: #b2d63a; --on-accent: #2c3d05; }
 [data-theme='spring'], [data-theme='spring'] .w-A, [data-theme='spring'] .w-B, [data-theme='spring'] .w-C {
   --hero-bg: linear-gradient(140deg, var(--accent-soft) 0%, #fffcf4 120%);
   --primary-bg: linear-gradient(135deg, var(--accent-strong), var(--accent));
