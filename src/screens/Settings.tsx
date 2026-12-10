@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { backupText, exportBackup } from '../data/backup';
 import { useRestore } from '../components/Restore';
@@ -14,6 +14,7 @@ import type { WorkoutId } from '../types';
 export function Settings() {
   const { data, patch, get } = useStore();
   const [msg, setMsg] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const restore = useRestore(setMsg);
   const [persisted, setPersisted] = useState<boolean | null>(null);
 
@@ -42,24 +43,30 @@ export function Settings() {
       setMsg('ההעתקה לא הצליחה. אפשר לנסות שוב.');
     }
   };
+  const theme = THEMES.find((t) => t.id === (data.meta.theme ?? 'default')) ?? THEMES[0];
+  const nextId = nextWorkout(data.meta.lastWorkoutId);
+  const nextName = data.program.workouts.find((w) => w.id === nextId)?.name ?? '';
+
   return (
     <div className="page">
       <Header title="הגדרות" />
 
-      <section>
-        <h2 className="section-title">גיבוי</h2>
-        <div className="card">
+      <div className="settings-menu">
+        <MenuSection
+          id="backup"
+          open={open}
+          setOpen={setOpen}
+          icon="☁️"
+          title="גיבוי"
+          sub={`גיבוי אחרון: ${data.meta.lastBackupAt ? fmtDayName(data.meta.lastBackupAt) : 'עוד לא היה גיבוי'}`}
+        >
           <p className="muted">
             כל הנתונים שמורים רק באייפון. גיבוי יוצר קובץ שאפשר לשמור ב-iCloud Drive או ב"קבצים".
-          </p>
-          <p className="small">
-            גיבוי אחרון: {data.meta.lastBackupAt ? fmtDayName(data.meta.lastBackupAt) : 'עוד לא היה גיבוי'}
           </p>
           <div className="btn-col">
             <button className="btn primary" onClick={doExport}>☁️ ייצוא גיבוי</button>
             <button className="btn secondary" onClick={restore.pickFile}>שחזור מגיבוי</button>
           </div>
-          {restore.hidden}
           <details className="alt-backup">
             <summary>דרך נוספת: העתקה והדבקה</summary>
             <p className="muted small-text">
@@ -71,67 +78,95 @@ export function Settings() {
             </div>
           </details>
           {msg && <p className="toast-line">{msg}</p>}
-        </div>
-      </section>
+        </MenuSection>
 
-      <section>
-        <h2 className="section-title">ערכת נושא</h2>
-        <div className="theme-list">
-          {THEMES.map((t) => {
-            const on = (data.meta.theme ?? 'default') === t.id;
-            return (
-              <button
-                key={t.id}
-                className={`theme-opt${on ? ' on' : ''}`}
-                aria-pressed={on}
-                onClick={() => patch({ meta: { ...get().meta, theme: t.id } })}
-              >
-                <span className="t-emoji">{t.mark}</span>
-                <span className="t-name">{t.label}</span>
-                <span className="swatches">
-                  {t.swatches.map((c) => (
-                    <span key={c} style={{ background: c }} />
-                  ))}
-                </span>
-                {on && <span className="muted">✓</span>}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+        <MenuSection id="theme" open={open} setOpen={setOpen} icon="🎨" title="ערכת נושא" sub={`${theme.mark} ${theme.label}`}>
+          <div className="theme-list">
+            {THEMES.map((t) => {
+              const on = theme.id === t.id;
+              return (
+                <button
+                  key={t.id}
+                  className={`theme-opt${on ? ' on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => patch({ meta: { ...get().meta, theme: t.id } })}
+                >
+                  <span className="t-emoji">{t.mark}</span>
+                  <span className="t-name">{t.label}</span>
+                  <span className="swatches">
+                    {t.swatches.map((c) => (
+                      <span key={c} style={{ background: c }} />
+                    ))}
+                  </span>
+                  {on && <span className="muted">✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        </MenuSection>
 
-      <section>
-        <h2 className="section-title">האימון הבא בסבב</h2>
-        <div className="card">
+        <MenuSection id="workouts" open={open} setOpen={setOpen} icon="🏋️‍♀️" title="אימונים" sub={`האימון הבא: ${nextId} · ${nextName}`}>
+          <h3 className="sub-title">האימון הבא בסבב</h3>
           <Segmented
             options={data.program.workouts.map((w) => ({ value: w.id, label: `${w.id} · ${w.name}` }))}
-            value={nextWorkout(data.meta.lastWorkoutId)}
+            value={nextId}
             onChange={(id: WorkoutId) => patch({ meta: { ...get().meta, lastWorkoutId: lastBefore(id) } })}
           />
-        </div>
-      </section>
+          <h3 className="sub-title">התוכנית</h3>
+          <p className="muted small">לחיצה על תרגיל פותחת את היעד הבא שלו: סטים, חזרות, משקל, טווח חזרות וקפיצת משקל. השינויים נשמרים מיד.</p>
+          <ProgramList />
+        </MenuSection>
 
-      <section>
-        <h2 className="section-title">התוכנית</h2>
-        <p className="muted small">לחיצה על תרגיל פותחת את היעד הבא שלו: סטים, חזרות, משקל, טווח חזרות וקפיצת משקל. השינויים נשמרים מיד.</p>
-        <ProgramList />
-      </section>
+        <MenuSection id="help" open={open} setOpen={setOpen} icon="💡" title="איך משתמשים" sub="תשובות קצרות לשאלות נפוצות">
+          <Help />
+        </MenuSection>
+      </div>
 
-      <section>
-        <h2 className="section-title">איך משתמשים</h2>
-        <Help />
-      </section>
+      {restore.hidden}
 
-      <section>
-        <h2 className="section-title">על האפליקציה</h2>
-        <div className="card small">
-          <div>גרסה {APP_VERSION}</div>
-          <div>
-            שמירה קבועה של הנתונים:{' '}
-            {persisted == null ? 'לא ידוע' : persisted ? 'מאושרת ✓' : 'לא מאושרת (כדאי לגבות באופן קבוע)'}
-          </div>
-        </div>
-      </section>
+      <p className="about-line muted">
+        גרסה {APP_VERSION} · שמירה קבועה של הנתונים:{' '}
+        {persisted == null ? 'לא ידוע' : persisted ? 'מאושרת ✓' : 'לא מאושרת (כדאי לגבות באופן קבוע)'}
+      </p>
+    </div>
+  );
+}
+
+/** One row of the settings menu; tapping it opens its content (one section open at a time). */
+function MenuSection({
+  id,
+  open,
+  setOpen,
+  icon,
+  title,
+  sub,
+  children,
+}: {
+  id: string;
+  open: string | null;
+  setOpen: (id: string | null) => void;
+  icon: string;
+  title: string;
+  sub: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const isOpen = open === id;
+  const toggle = () => {
+    setOpen(isOpen ? null : id);
+    if (!isOpen) setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  return (
+    <div ref={ref} className={`card menu-section${isOpen ? ' open' : ''}`}>
+      <button className="menu-row" onClick={toggle} aria-expanded={isOpen}>
+        <span className="menu-icon">{icon}</span>
+        <span className="menu-text">
+          <span className="menu-title">{title}</span>
+          <span className="menu-sub">{sub}</span>
+        </span>
+        <span className="menu-chevron" aria-hidden>‹</span>
+      </button>
+      {isOpen && <div className="menu-body">{children}</div>}
     </div>
   );
 }

@@ -807,3 +807,19 @@ input[type='date'].text-input { min-height: 48px; }
 .swatches { display: flex; gap: 4px; }
 .swatches span { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.08); }
 [data-theme='spring'] .btn.soft { background: #ffe2d4; color: #b3400f; }
+
+/* settings menu */
+.settings-menu { display: flex; flex-direction: column; gap: 10px; }
+.menu-section { padding: 0; overflow: hidden; scroll-margin-top: 12px; }
+.menu-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; background: none; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.menu-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--accent-soft); font-size: 20px; flex-shrink: 0; }
+.menu-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.menu-title { font-weight: 800; font-size: 17px; }
+.menu-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-chevron { color: var(--muted); font-size: 22px; transition: transform 0.2s ease; }
+.menu-section.open .menu-chevron { transform: rotate(-90deg); }
+.menu-section.open .menu-icon { background: var(--accent-strong); }
+.menu-body { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; animation: fade 0.25s ease-out; }
+.menu-body .help-item { box-shadow: none; background: var(--field); }
+.sub-title { font-size: 15px; font-weight: 800; margin: 6px 0 0; color: var(--accent-deep); }
+.about-line { text-align: center; font-size: 12px; margin: 18px 8px 0; }
