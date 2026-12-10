@@ -37,11 +37,11 @@ export const THEMES: Theme[] = [
   {
     id: 'autumn',
     label: 'סתווי',
-    greeting: '🍂💪🍁☕🍄🏋️‍♀️',
+    greeting: '🍂☕💪🤎🍁🏋️‍♀️',
     mark: '🍁',
     falling: ['🍁', '🍂', '🍁', '🍂', '🍃'],
-    themeColor: '#faf3e8',
-    swatches: ['#a0442a', '#5c3a21', '#b9831f', '#faf3e8'],
+    themeColor: '#f6ede4',
+    swatches: ['#6e1e2e', '#6b4636', '#c2602a', '#f6ede4'],
   },
 ];
 
