@@ -40,8 +40,8 @@ export const THEMES: Theme[] = [
     greeting: '🍂☕💪🤎🍁🏋️‍♀️',
     mark: '🍁',
     falling: ['🍁', '🍂', '🍁', '🍂', '🍃'],
-    themeColor: '#f6ede4',
-    swatches: ['#6e1e2e', '#6b4636', '#c2602a', '#f6ede4'],
+    themeColor: '#f6f1ec',
+    swatches: ['#6a1a1e', '#4b2a20', '#5b5b2e', '#3d2533', '#c8dced'],
   },
 ];
 
