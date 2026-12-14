@@ -52,3 +52,36 @@ describe('date format dd/mm/yyyy', () => {
     expect(fmtDayName('2026-12-14')).toMatch(/· 14\/12\/2026$/);
   });
 });
+
+import { activityWeightWeeks, describeActivityVsWeight } from './insights';
+import { emptyBody } from '../data/db';
+describe('activity vs weight', () => {
+  it('pairs each completed week of exercise minutes with the change in the weight average', () => {
+    const b = emptyBody();
+    const today = '2026-12-14'; // Monday; weeks start on Sunday
+    // 8 weeks back: 4 quiet weeks (60 min, weight flat), then 4 active weeks (200 min, -0.4 kg a week)
+    let kg = 66;
+    for (let w = 8; w >= 1; w--) {
+      const start = addDaysT(today, -1 - 7 * w); // a Sunday
+      const active = w <= 4;
+      for (let d = 0; d < 7; d++) {
+        b.health.ex!.push({ date: addDaysT(start, d), min: active ? 29 : 9 });
+        b.weights.push({ date: addDaysT(start, d), kg: Math.round(kg * 100) / 100 });
+        if (active) kg -= 0.4 / 7;
+      }
+    }
+    const ws = activityWeightWeeks(b, 26, today);
+    expect(ws.length).toBeGreaterThanOrEqual(6);
+    const lines = describeActivityVsWeight(ws);
+    expect(lines[0]).toContain('בשבועות עם יותר דקות פעילות, המשקל ירד יותר');
+    expect(lines[1]).toContain('150 דקות ומעלה');
+  });
+  it('asks for more weeks when there are few', () => {
+    expect(describeActivityVsWeight([])[0]).toContain('צריך לפחות 6 שבועות');
+  });
+});
+function addDaysT(d: string, n: number) {
+  const x = new Date(`${d}T12:00:00`);
+  x.setDate(x.getDate() + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}

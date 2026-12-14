@@ -212,3 +212,45 @@ export function weeklyExercise(body: Body, weeks: number, today = toDay()): Pt[]
   }
   return [...map.entries()].map(([date, v]) => ({ date, v }));
 }
+
+export interface ActivityWeek {
+  week: string;
+  min: number;
+  /** Change in the 7-day weight average across that week (kg). */
+  change: number;
+}
+
+/** Completed weeks that have both watch activity and weigh-ins at both ends. */
+export function activityWeightWeeks(body: Body, weeks = 26, today = toDay()): ActivityWeek[] {
+  const ex = body.health.ex ?? [];
+  const ma = weightTrendSeries(body);
+  const out: ActivityWeek[] = [];
+  for (const p of weeklyExercise(body, weeks, today).slice(0, -1)) {
+    const end = addDays(p.date, 7);
+    if (!ex.some((e) => e.date >= p.date && e.date < end)) continue;
+    const a = valueAt(ma, p.date, 4);
+    const b = valueAt(ma, end, 4);
+    if (a == null || b == null) continue;
+    out.push({ week: p.date, min: p.v, change: Math.round((b - a) * 100) / 100 });
+  }
+  return out;
+}
+
+export function describeActivityVsWeight(ws: ActivityWeek[]): string[] {
+  if (ws.length < MIN_POINTS) {
+    return [`צריך לפחות ${MIN_POINTS} שבועות שלמים עם דקות פעילות ושקילות (יש ${ws.length} כרגע).`];
+  }
+  const lines: string[] = [];
+  const r = pearson(ws.map((w) => w.min), ws.map((w) => w.change));
+  if (r == null || Math.abs(r) < 0.3) lines.push('כרגע לא רואים קשר ברור בין כמות הפעילות בשבוע לשינוי במשקל.');
+  else if (r < 0) lines.push(`${Math.abs(r) >= 0.6 ? 'קשר די ברור' : 'קשר מתון'}: בשבועות עם יותר דקות פעילות, המשקל ירד יותר.`);
+  else lines.push(`${Math.abs(r) >= 0.6 ? 'קשר די ברור' : 'קשר מתון'}, והפוך מהצפוי: בשבועות עם יותר פעילות המשקל ירד פחות. זה יכול לקרות כשהתיאבון עולה, או כשהשרירים אוגרים מים אחרי מאמץ.`);
+  const hi = ws.filter((w) => w.min >= 150);
+  const lo = ws.filter((w) => w.min < 150);
+  if (hi.length >= 2 && lo.length >= 2) {
+    const mean = (xs: ActivityWeek[]) => xs.reduce((a, w) => a + w.change, 0) / xs.length;
+    const f = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v * 10) / 10)}`;
+    lines.push(`בממוצע: בשבועות עם 150 דקות ומעלה המשקל השתנה ב-${f(mean(hi))} ק״ג, ובשבועות עם פחות ב-${f(mean(lo))} ק״ג.`);
+  }
+  return lines;
+}

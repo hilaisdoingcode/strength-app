@@ -5,8 +5,9 @@ import { Header, Segmented } from '../components/ui';
 import { BarChart, LineChart } from '../components/LineChart';
 import { fullName } from '../components/VariantPicker';
 import { protectedBands } from './Body';
-import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, rhrByCycle, rhrSeries, weeklyExercise, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
+import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, activityWeightWeeks, describeActivityVsWeight, rhrByCycle, rhrSeries, weeklyExercise, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
 import { recommendations } from '../logic/recommend';
+import { toDay } from '../logic/cycle';
 import { MEASURES } from '../logic/body';
 import { fmtNum, fmtDate as fmtDay } from '../logic/format';
 
@@ -335,10 +336,32 @@ function HealthCharts() {
 function HealthLinks() {
   const { data } = useStore();
   const rhr = rhrSeries(data.body);
-  if (!rhr.length) return null;
+  const hasEx = (data.body.health.ex ?? []).length > 0;
+  if (!rhr.length && !hasEx) return null;
   const bands = protectedBands(data.body.periods, data.body.periodEnds);
   const cyc = rhrByCycle(rhr, bands);
+  const ex = weeklyExercise(data.body, 12);
+  const ma = weightTrendSeries(data.body).filter((p) => p.date >= ex[0].date);
+  const domain: [string, string] = [ex[0].date, toDay()];
   return (
+    <>
+    {hasEx && (
+      <div className="card chart-card">
+        <div className="card-title">🔗 דקות פעילות מול מגמת המשקל</div>
+        <div className="mini-label">דקות פעילות בשבוע (מהשעון)</div>
+        <BarChart points={ex} color="var(--mint-deep)" />
+        <div className="mini-label">משקל (ממוצע 7 ימים)</div>
+        {ma.length ? (
+          <LineChart series={[{ points: ma, color: 'var(--pink-deep)', line: true, width: 3 }]} domain={domain} />
+        ) : (
+          <Empty text="עוד אין שקילות בתקופה הזו." />
+        )}
+        {describeActivityVsWeight(activityWeightWeeks(data.body)).map((t) => (
+          <p key={t} className="relation">{t}</p>
+        ))}
+      </div>
+    )}
+    {rhr.length > 0 && (
     <div className="card chart-card">
       <div className="card-title">🔗 דופק במנוחה והמחזור</div>
       <LineChart series={[{ points: rhr, color: 'var(--pink-deep)', line: true, dots: true }]} bands={bands} />
@@ -352,5 +375,7 @@ function HealthLinks() {
               : `בשבוע שלפני המחזור ובזמנו הדופק במנוחה דווקא נמוך יותר בממוצע (${fmtNum(cyc.inside)} לעומת ${fmtNum(cyc.outside)}).`}
       </p>
     </div>
+    )}
+    </>
   );
 }
