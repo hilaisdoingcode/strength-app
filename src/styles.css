@@ -881,3 +881,21 @@ input[type='date'].text-input { min-height: 48px; }
 .entry.row-2 { flex-direction: row; flex-wrap: wrap; }
 .entry.row-2 > * { flex: 1; }
 .day-title { font-weight: 800; color: var(--accent-deep); text-align: center; margin-top: 4px; }
+
+/* diary: daily marks + day panel */
+.cal-dots { display: flex; gap: 2px; justify-content: center; min-height: 5px; }
+.cal-dots i, .cal-legend i[class^='dot-'] { display: inline-block; width: 5px; height: 5px; border-radius: 50%; }
+.cal-legend i[class^='dot-'] { width: 8px; height: 8px; }
+.dot-w { background: var(--pink-deep); }
+.dot-f { background: var(--lilac-deep); }
+.dot-m { background: var(--mint-deep); }
+.cal-legend { flex-wrap: wrap; gap: 12px; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.cal-day:disabled { cursor: default; }
+.day-panel { display: flex; flex-direction: column; gap: 6px; }
+.metric-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; border: 0; background: var(--bg); font: inherit; color: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.metric-row.static { background: none; cursor: default; padding-bottom: 0; }
+.metric-icon { font-size: 18px; }
+.metric-name { font-weight: 700; }
+.metric-val { font-size: 13px; color: var(--accent-deep); font-weight: 700; }
+.metric-row:not(.has) .metric-val { color: var(--muted); font-weight: 600; }

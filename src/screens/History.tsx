@@ -6,6 +6,7 @@ import { cardioLabel } from '../logic/body';
 import { addDays, averagePeriodLength, normalizePeriods, periodDays, toDay } from '../logic/cycle';
 import { Header, Segmented } from '../components/ui';
 import { CardioSheet } from '../components/CardioSheet';
+import { DayPanel } from '../components/DayLog';
 
 type Item = { kind: 'strength'; date: string; s: Session } | { kind: 'cardio'; date: string; c: CardioLog };
 type Mode = 'list' | 'calendar';
@@ -14,7 +15,14 @@ const monthName = (month: string) => new Date(`${month}-15T12:00:00`).toLocaleDa
 const WEEKDAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 
 /** Remembered while the app is open, so coming back from a workout keeps the same view. */
-const memory: { mode: Mode; month?: string; day?: string } = { mode: 'list' };
+const memory: { mode: Mode; month?: string; day?: string } = { mode: 'calendar' };
+
+/** Open the diary on today's month and day (from the Home button). */
+export function openDiaryOn(day = toDay()) {
+  memory.mode = 'calendar';
+  memory.month = day.slice(0, 7);
+  memory.day = day;
+}
 
 function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split('-').map(Number);
@@ -72,11 +80,11 @@ export function History({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <div className="page">
-      <Header title="היסטוריה" />
+      <Header title="יומן" />
       <Segmented<Mode>
         options={[
-          { value: 'list', label: '📋 רשימה' },
-          { value: 'calendar', label: '📅 יומן חודשי' },
+          { value: 'calendar', label: '📅 חודשי' },
+          { value: 'list', label: '📋 רשימת אימונים' },
         ]}
         value={mode}
         onChange={setMode}
@@ -130,6 +138,11 @@ function Calendar({ items, row }: { items: Item[]; row: (it: Item) => React.Reac
     }
   }
 
+  const has = {
+    w: new Set(data.body.weights.map((x) => x.date)),
+    f: new Set(data.body.intake.map((x) => x.date)),
+    m: new Set(data.body.measurements.map((x) => x.date)),
+  };
   const first = `${month}-01`;
   const startPad = new Date(`${first}T12:00:00`).getDay(); // 0 = Sunday
   const daysInMonth = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
@@ -163,7 +176,7 @@ function Calendar({ items, row }: { items: Item[]; row: (it: Item) => React.Reac
           const its = byDay.get(d) ?? [];
           const cls = ['cal-day', d === today ? 'today' : '', d === day ? 'sel' : '', period.has(d) ? 'period' : '', d > today ? 'future' : ''].join(' ');
           return (
-            <button key={d} className={cls} onClick={() => setDay(d)} aria-label={fmtDayName(d)}>
+            <button key={d} className={cls} onClick={() => setDay(d)} disabled={d > today} aria-label={fmtDayName(d)}>
               <span className="cal-num">{Number(d.slice(8))}</span>
               <span className="cal-marks">
                 {its.map((it) =>
@@ -174,19 +187,24 @@ function Calendar({ items, row }: { items: Item[]; row: (it: Item) => React.Reac
                   ),
                 )}
               </span>
+              <span className="cal-dots">
+                {has.w.has(d) && <i className="dot-w" />}
+                {has.f.has(d) && <i className="dot-f" />}
+                {has.m.has(d) && <i className="dot-m" />}
+              </span>
             </button>
           );
         })}
       </div>
-      {period.size > 0 && (
-        <p className="cal-legend muted">
-          <i className="cal-swatch" /> ימי מחזור
-        </p>
-      )}
+      <p className="cal-legend muted">
+        <span><i className="dot-w" /> משקל</span>
+        <span><i className="dot-f" /> תזונה</span>
+        <span><i className="dot-m" /> מדידות</span>
+        {period.size > 0 && <span><i className="cal-swatch" /> מחזור</span>}
+      </p>
       <div className="month-head">{fmtDayName(day)}</div>
-      <div className="list">
-        {selected.length ? selected.map((it) => row(it)) : <p className="muted center">אין אימונים ביום הזה.</p>}
-      </div>
+      {selected.length > 0 && <div className="list">{selected.map((it) => row(it))}</div>}
+      <DayPanel key={day} date={day} />
     </div>
   );
 }

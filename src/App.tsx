@@ -3,7 +3,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { StoreProvider, useStore } from './store';
 import { useWakeLock } from './hooks';
 import { Home } from './screens/Home';
-import { History } from './screens/History';
+import { History, openDiaryOn } from './screens/History';
 import { Settings } from './screens/Settings';
 import { Body } from './screens/Body';
 import { Progress } from './screens/Progress';
@@ -43,7 +43,7 @@ function Shell() {
 
   return (
     <>
-      {view.tab === 'home' && <Home onGoSettings={() => setView({ tab: 'settings' })} onGoBody={() => setView({ tab: 'body' })} />}
+      {view.tab === 'home' && <Home onGoSettings={() => setView({ tab: 'settings' })} onGoDiary={() => { openDiaryOn(); setView({ tab: 'history' }); }} />}
       {view.tab === 'body' && <Body />}
       {view.tab === 'progress' && <Progress />}
       {view.tab === 'history' && <History onOpen={(id) => setView({ tab: 'history', session: { id, fresh: false } })} />}
@@ -52,7 +52,7 @@ function Shell() {
         {(
           [
             ['home', 'בית'],
-            ['history', 'היסטוריה'],
+            ['history', 'יומן'],
             ['progress', 'התקדמות'],
             ['body', 'גוף'],
             ['settings', 'הגדרות'],

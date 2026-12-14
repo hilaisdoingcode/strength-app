@@ -8,18 +8,17 @@ import { daysBetween, toDay } from '../logic/cycle';
 import { themeOf } from '../logic/theme';
 import { daysSinceMeasure } from '../logic/body';
 import { CardioSheet } from '../components/CardioSheet';
-import { DayLog, QuickSheet } from '../components/DayLog';
+import { QuickSheet } from '../components/DayLog';
 import { MeasureSheet } from './Body';
 
 const DAY = 86_400_000;
 
-export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onGoBody: () => void }) {
+export function Home({ onGoSettings, onGoDiary }: { onGoSettings: () => void; onGoDiary: () => void }) {
   const { data, patch, get } = useStore();
   const [other, setOther] = useState(false);
   const [cardio, setCardio] = useState(false);
   const [quick, setQuick] = useState<'weight' | 'food' | null>(null);
   const [measure, setMeasure] = useState(false);
-  const [diary, setDiary] = useState(false);
   const today = toDay();
   const sinceMeasure = daysSinceMeasure(data.body.measurements, today);
   // Measurements are on Thursdays: remind on Thursday (unless done today), or once a Thursday was missed.
@@ -39,8 +38,6 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
 
   // Calendar days (yesterday evening is "yesterday", even if it was less than 24 hours ago).
   const daysAgo = lastSession ? daysBetween(toDay(new Date(lastSession.startedAt)), today) : null;
-
-  if (diary) return <DayLog onBack={() => setDiary(false)} />;
 
   return (
     <div className={`page w-${wo.id}`}>
@@ -119,7 +116,7 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
           {sinceMeasure === 0 && <span className="quick-done">✓ היום</span>}
         </button>
       </div>
-      <button className="btn ghost" onClick={() => setDiary(true)}>📅 יומן כללי (כל מדד, בכל תאריך)</button>
+      <button className="btn ghost" onClick={onGoDiary}>📅 יומן (כל מדד, בכל תאריך)</button>
       <QuickSheet kind={quick} onClose={() => setQuick(null)} />
       {measure && <MeasureSheet onClose={() => setMeasure(false)} />}
 
