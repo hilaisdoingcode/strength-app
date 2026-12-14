@@ -5,7 +5,7 @@ import { Header, Segmented } from '../components/ui';
 import { BarChart, LineChart } from '../components/LineChart';
 import { fullName } from '../components/VariantPicker';
 import { protectedBands } from './Body';
-import { chartable, describeRelation, describeSleepVsWorkout, difficultySeries, exerciseSeries, gluteStrength, measureSeries, relate, relateSameDay, rhrByCycle, rhrSeries, sleepSeries, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
+import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, rhrByCycle, rhrSeries, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
 import { recommendations } from '../logic/recommend';
 import { MEASURES } from '../logic/body';
 import { fmtNum, fmtDate as fmtDay } from '../logic/format';
@@ -303,84 +303,42 @@ function Links() {
   );
 }
 
-const avgOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
 function HealthCharts() {
   const { data } = useStore();
-  const sleep = sleepSeries(data.body);
   const rhr = rhrSeries(data.body);
-  if (!sleep.length && !rhr.length) return null;
+  if (!rhr.length) return null;
   const bands = protectedBands(data.body.periods, data.body.periodEnds);
   return (
-    <>
-      {sleep.length > 0 && (
-        <div className="card chart-card">
-          <div className="card-title">😴 שעות שינה</div>
-          {sleep.length < 2 ? (
-            <Empty text="הגרף יופיע אחרי שני לילות." />
-          ) : (
-            <>
-              <p className="muted small-text">ממוצע: {fmtNum(Math.round(avgOf(sleep.slice(-14).map((p) => p.v)) * 10) / 10)} שעות בלילה (שבועיים אחרונים)</p>
-              <LineChart series={[{ points: sleep, color: 'var(--lilac-deep)', dots: true, line: true }]} bands={bands} />
-            </>
-          )}
-        </div>
+    <div className="card chart-card">
+      <div className="card-title">❤️ דופק במנוחה</div>
+      {rhr.length < 2 ? (
+        <Empty text="הגרף יופיע אחרי שני ימים." />
+      ) : (
+        <LineChart series={[{ points: rhr, color: 'var(--pink-deep)', dots: true, line: true }]} bands={bands} />
       )}
-      {rhr.length > 0 && (
-        <div className="card chart-card">
-          <div className="card-title">❤️ דופק במנוחה</div>
-          {rhr.length < 2 ? (
-            <Empty text="הגרף יופיע אחרי שני ימים." />
-          ) : (
-            <LineChart series={[{ points: rhr, color: 'var(--pink-deep)', dots: true, line: true }]} bands={bands} />
-          )}
-        </div>
-      )}
-    </>
+    </div>
   );
 }
 
 function HealthLinks() {
   const { data } = useStore();
-  const sleep = sleepSeries(data.body);
   const rhr = rhrSeries(data.body);
-  if (!sleep.length && !rhr.length) return null;
-  const diff = difficultySeries(data.sessions);
-  const all = [...sleep, ...diff].map((x) => x.date).sort();
-  const domain: [string, string] | undefined = all.length ? [all[0], all[all.length - 1]] : undefined;
+  if (!rhr.length) return null;
   const bands = protectedBands(data.body.periods, data.body.periodEnds);
   const cyc = rhrByCycle(rhr, bands);
   return (
-    <>
-      {sleep.length > 0 && (
-        <div className="card chart-card">
-          <div className="card-title">🔗 שינה מול תחושת האימון למחרת</div>
-          <div className="mini-label">שעות שינה בלילה</div>
-          <LineChart series={[{ points: sleep, color: 'var(--lilac-deep)', line: true, dots: true }]} domain={domain} />
-          <div className="mini-label">דירוג הקושי הממוצע באימון (1 קל מאוד, 5 קשה מאוד)</div>
-          {diff.length ? (
-            <LineChart series={[{ points: diff, color: 'var(--pink-deep)', line: true, dots: true }]} domain={domain} />
-          ) : (
-            <Empty text="עוד אין אימונים עם דירוג קושי." />
-          )}
-          <p className="relation">{describeSleepVsWorkout(relateSameDay(sleep, diff))}</p>
-        </div>
-      )}
-      {rhr.length > 0 && (
-        <div className="card chart-card">
-          <div className="card-title">🔗 דופק במנוחה והמחזור</div>
-          <LineChart series={[{ points: rhr, color: 'var(--pink-deep)', line: true, dots: true }]} bands={bands} />
-          <p className="relation">
-            {cyc == null
-              ? 'צריך לפחות 3 ימים בתוך תקופת המחזור (השבוע שלפני והמחזור עצמו, הרקע הצבוע) ו-3 ימים מחוצה לה כדי להשוות.'
-              : Math.abs(cyc.inside - cyc.outside) < 1.5
-                ? `הדופק במנוחה דומה בשתי התקופות (${fmtNum(cyc.inside)} לעומת ${fmtNum(cyc.outside)}).`
-                : cyc.inside > cyc.outside
-                  ? `בשבוע שלפני המחזור ובזמנו הדופק במנוחה גבוה בממוצע ב-${fmtNum(Math.round((cyc.inside - cyc.outside) * 10) / 10)} פעימות. זה נפוץ ותקין, וזו עוד סיבה להקל על עצמך בימים האלה.`
-                  : `בשבוע שלפני המחזור ובזמנו הדופק במנוחה דווקא נמוך יותר בממוצע (${fmtNum(cyc.inside)} לעומת ${fmtNum(cyc.outside)}).`}
-          </p>
-        </div>
-      )}
-    </>
+    <div className="card chart-card">
+      <div className="card-title">🔗 דופק במנוחה והמחזור</div>
+      <LineChart series={[{ points: rhr, color: 'var(--pink-deep)', line: true, dots: true }]} bands={bands} />
+      <p className="relation">
+        {cyc == null
+          ? 'צריך לפחות 3 ימים בתוך תקופת המחזור (השבוע שלפני והמחזור עצמו, הרקע הצבוע) ו-3 ימים מחוצה לה כדי להשוות.'
+          : Math.abs(cyc.inside - cyc.outside) < 1.5
+            ? `הדופק במנוחה דומה בשתי התקופות (${fmtNum(cyc.inside)} לעומת ${fmtNum(cyc.outside)}).`
+            : cyc.inside > cyc.outside
+              ? `בשבוע שלפני המחזור ובזמנו הדופק במנוחה גבוה בממוצע ב-${fmtNum(Math.round((cyc.inside - cyc.outside) * 10) / 10)} פעימות. זה נפוץ ותקין, וזו עוד סיבה להקל על עצמך בימים האלה.`
+              : `בשבוע שלפני המחזור ובזמנו הדופק במנוחה דווקא נמוך יותר בממוצע (${fmtNum(cyc.inside)} לעומת ${fmtNum(cyc.outside)}).`}
+      </p>
+    </div>
   );
 }

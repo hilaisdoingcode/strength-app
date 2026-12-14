@@ -53,17 +53,6 @@ export function recommendations(body: Body, sessions: Session[], today = toDay()
 
   const flat = status === 'flat';
 
-  // Sleep: the last three nights (only from Health imports)
-  const nights = body.health.sleep.filter((n) => n.date > addDays(today, -3));
-  const shortSleep = nights.length >= 2 && avg(nights.map((n) => n.hours))! < 6;
-  if (shortSleep) {
-    tips.push({
-      id: 'sleep',
-      icon: '😴',
-      text: `ישנת בממוצע ${fmtNum(Math.round(avg(nights.map((n) => n.hours))! * 10) / 10)} שעות בלילות האחרונים. בגוף עייף אפשר להתאמן, אבל עדיף לא לרדוף אחרי שיאים היום: אותו משקל, וחזרה אחת פחות זה בסדר גמור. שינה היא חלק מהבנייה של השריר.`,
-    });
-  }
-
   // Resting heart rate clearly above the personal baseline (and not explained by the cycle)
   const rhr = body.health.rhr;
   const recentRhr = rhr.filter((r) => r.date > addDays(today, -3)).map((r) => r.bpm);

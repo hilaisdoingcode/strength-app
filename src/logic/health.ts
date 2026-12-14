@@ -2,7 +2,6 @@
  * Import from Apple Health through an iOS Shortcut. A web app can't read HealthKit, so the Shortcut
  * copies lines like these to the clipboard, and the app reads them:
  *
- *   sleep;<start>;<end>;<value>
  *   rhr;<start>;<end>;<value>
  *   workout;<start>;<end>;<value>;<name>
  *
@@ -14,7 +13,6 @@ import { toDay } from './cycle';
 import { upsertByDate } from './body';
 
 export interface Parsed {
-  sleep: { date: string; hours: number; bed: string; wake: string }[];
   rhr: { date: string; bpm: number }[];
   workouts: CardioLog[];
   skipped: number;
@@ -76,22 +74,7 @@ export function workoutType(name: string): CardioType | null {
   return 'other';
 }
 
-function mergedHours(intervals: [number, number][]): number {
-  const iv = [...intervals].sort((a, b) => a[0] - b[0]);
-  let total = 0;
-  let cur: [number, number] | null = null;
-  for (const [s, e] of iv) {
-    if (!cur || s > cur[1]) {
-      if (cur) total += cur[1] - cur[0];
-      cur = [s, e];
-    } else cur[1] = Math.max(cur[1], e);
-  }
-  if (cur) total += cur[1] - cur[0];
-  return total / 3_600_000;
-}
-
 export function parseHealthText(text: string): Parsed {
-  const nights = new Map<string, [number, number][]>();
   const rhrDays = new Map<string, number[]>();
   const workouts: CardioLog[] = [];
   let skipped = 0;
@@ -103,15 +86,11 @@ export function parseHealthText(text: string): Parsed {
     const kind = f[0]?.toLowerCase();
     const start = parseDateLoose(f[1] ?? '');
     const end = parseDateLoose(f[2] ?? '') ?? start;
-    if (!start || !end || !['sleep', 'rhr', 'workout'].includes(kind)) {
+    if (!start || !end || !['rhr', 'workout'].includes(kind)) {
       skipped++;
       continue;
     }
-    if (kind === 'sleep') {
-      if (end.getTime() <= start.getTime()) { skipped++; continue; }
-      const key = toDay(end); // the night belongs to the morning you woke up
-      nights.set(key, [...(nights.get(key) ?? []), [start.getTime(), end.getTime()]]);
-    } else if (kind === 'rhr') {
+    if (kind === 'rhr') {
       const v = num(f[3]);
       if (v == null || v < 30 || v > 150) { skipped++; continue; }
       const key = toDay(start);
@@ -133,25 +112,14 @@ export function parseHealthText(text: string): Parsed {
     }
   }
 
-  const sleep = [...nights.entries()]
-    .map(([date, iv]) => {
-      const bed = new Date(Math.min(...iv.map((x) => x[0])));
-      const wake = new Date(Math.max(...iv.map((x) => x[1])));
-      const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      return { date, hours: Math.round(mergedHours(iv) * 10) / 10, bed: hhmm(bed), wake: hhmm(wake) };
-    })
-    .filter((n) => n.hours >= 1 && n.hours <= 16)
-    .sort((a, b) => a.date.localeCompare(b.date));
   const rhr = [...rhrDays.entries()]
     .map(([date, vs]) => ({ date, bpm: Math.round(vs.reduce((a, b) => a + b, 0) / vs.length) }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  return { sleep, rhr, workouts, skipped };
+  return { rhr, workouts, skipped };
 }
 
 /** Merge an import into the body data. Re-importing the same days replaces them; workouts are not duplicated. */
-export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { nights: number; days: number; workouts: number } } {
-  let sleep = body.health.sleep;
-  for (const n of p.sleep) sleep = upsertByDate(sleep, n);
+export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { days: number; workouts: number } } {
   let rhr = body.health.rhr;
   for (const r of p.rhr) rhr = upsertByDate(rhr, r);
   const fresh = p.workouts.filter(
@@ -161,6 +129,6 @@ export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Bo
       !body.cardio.some((c) => c.source !== 'health' && c.date === w.date && c.type === w.type),
   );
   const cardio = [...body.cardio, ...fresh].sort((a, b) => a.date.localeCompare(b.date));
-  const health: HealthData = { sleep, rhr, lastImport: now.toISOString() };
-  return { body: { ...body, cardio, health }, added: { nights: p.sleep.length, days: p.rhr.length, workouts: fresh.length } };
+  const health: HealthData = { rhr, lastImport: now.toISOString() };
+  return { body: { ...body, cardio, health }, added: { days: p.rhr.length, workouts: fresh.length } };
 }

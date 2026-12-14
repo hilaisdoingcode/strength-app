@@ -204,8 +204,6 @@ export interface Body {
 }
 
 export interface HealthData {
-  /** Hours of sleep (or time in bed) per night, keyed by the wake-up day. */
-  sleep: { date: string; hours: number; bed?: string; wake?: string }[];
   /** Resting heart rate per day. */
   rhr: { date: string; bpm: number }[];
   lastImport?: string;

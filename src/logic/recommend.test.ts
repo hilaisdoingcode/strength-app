@@ -4,7 +4,7 @@ import { addDays } from './cycle';
 import { recommendations, weightStatus } from './recommend';
 
 const TODAY = '2026-06-30';
-const empty = (): Body => ({ periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [], health: { sleep: [], rhr: [] } });
+const empty = (): Body => ({ periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [], health: { rhr: [] } });
 const days = (n: number, f: (d: string, i: number) => void) => {
   for (let i = n - 1; i >= 0; i--) f(addDays(TODAY, -i), n - 1 - i);
 };
@@ -104,12 +104,14 @@ describe('recommendations', () => {
   });
 });
 
-describe('sleep and resting heart rate tips', () => {
-  it('suggests an easier day after short nights, and nothing when sleep is fine', () => {
-    const base = empty();
-    const short = { ...base, health: { sleep: [{ date: '2026-12-13', hours: 5.2 }, { date: '2026-12-14', hours: 5.6 }], rhr: [] } };
-    expect(recommendations(short, [], '2026-12-14').some((t) => t.id === 'sleep')).toBe(true);
-    const fine = { ...base, health: { sleep: [{ date: '2026-12-13', hours: 7.5 }, { date: '2026-12-14', hours: 7 }], rhr: [] } };
-    expect(recommendations(fine, [], '2026-12-14').some((t) => t.id === 'sleep')).toBe(false);
+describe('resting heart rate tip', () => {
+  it('flags a resting heart rate well above the personal baseline', () => {
+    const rhr = (recent: number) => {
+      const b = empty();
+      for (let i = 30; i >= 0; i--) b.health.rhr.push({ date: addDays('2026-12-14', -i), bpm: i < 3 ? recent : 58 });
+      return recommendations(b, [], '2026-12-14').some((t) => t.id === 'rhr');
+    };
+    expect(rhr(66)).toBe(true);
+    expect(rhr(60)).toBe(false);
   });
 });

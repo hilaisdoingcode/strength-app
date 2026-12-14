@@ -17,17 +17,9 @@ describe('parseDateLoose', () => {
 });
 
 describe('parseHealthText', () => {
-  it('sums sleep per night (by wake-up day), merging overlaps from two sources', () => {
-    const t = [
-      'sleep;2026-12-13T23:30:00;2026-12-14T07:00:00;In Bed',
-      'sleep;2026-12-14T01:00:00;2026-12-14T06:00:00;In Bed', // overlaps, must not double count
-      'sleep;2026-12-14T23:00:00;2026-12-15T06:15:00;In Bed',
-    ].join('\n');
-    const p = parseHealthText(t);
-    expect(p.sleep).toEqual([
-      { date: '2026-12-14', hours: 7.5, bed: '23:30', wake: '07:00' },
-      { date: '2026-12-15', hours: 7.3, bed: '23:00', wake: '06:15' },
-    ]);
+  it('ignores sleep lines (not used)', () => {
+    const p = parseHealthText('sleep;2026-12-13T23:30:00;2026-12-14T07:00:00;In Bed');
+    expect(p.skipped).toBe(1);
   });
 
   it('averages resting heart rate per day and reads values with units', () => {
@@ -55,11 +47,11 @@ describe('parseHealthText', () => {
 
 describe('mergeHealth', () => {
   it('replaces re-imported days and never duplicates workouts', () => {
-    const p = parseHealthText('sleep;2026-12-13T23:00:00;2026-12-14T07:00:00;In Bed\nworkout;2026-12-14T18:00:00;2026-12-14T18:45:00;;Walk');
+    const p = parseHealthText('rhr;2026-12-14T08:00:00;2026-12-14T08:00:00;58\nworkout;2026-12-14T18:00:00;2026-12-14T18:45:00;;Walk');
     const body = { ...emptyBody(), cardio: [{ id: 'm1', date: '2026-12-10', type: 'walk' as const, minutes: 30 }] };
     const once = mergeHealth(body, p).body;
     const twice = mergeHealth(once, p);
-    expect(twice.body.health.sleep).toHaveLength(1);
+    expect(twice.body.health.rhr).toHaveLength(1);
     expect(twice.body.cardio).toHaveLength(2);
     expect(twice.added.workouts).toBe(0);
     expect(twice.body.health.lastImport).toBeTruthy();
