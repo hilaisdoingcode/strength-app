@@ -153,10 +153,11 @@ function MeasureCard() {
 
 const cls = (n?: number) => (n == null || n === 0 ? '' : n < 0 ? 'down' : 'up');
 
-function MeasureSheet({ onClose, last }: { onClose: () => void; last?: Measurement }) {
+export function MeasureSheet({ onClose, last, date }: { onClose: () => void; last?: Measurement; date?: string }) {
   const { get, patch } = useStore();
-  const today = toDay();
+  const today = date ?? toDay();
   const existing = get().body.measurements.find((m) => m.date === today);
+  if (!last) last = [...get().body.measurements].filter((m) => m.date < today).pop();
   const [vals, setVals] = useState<Partial<Record<MeasureKey, number>>>(existing?.values ?? last?.values ?? {});
   const defaults: Record<MeasureKey, number> = { waist: 70, hips: 100, thigh: 55, belly: 80, arm: 28 };
 
@@ -165,9 +166,15 @@ function MeasureSheet({ onClose, last }: { onClose: () => void; last?: Measureme
     patch({ body: { ...body, measurements: upsertByDate(body.measurements, { date: today, values: vals }) } });
     onClose();
   };
+  const remove = () => {
+    if (!confirm('למחוק את המדידה של היום הזה?')) return;
+    const body = get().body;
+    patch({ body: { ...body, measurements: body.measurements.filter((m) => m.date !== today) } });
+    onClose();
+  };
 
   return (
-    <Sheet open onClose={onClose} title="מדידה חדשה">
+    <Sheet open onClose={onClose} title={existing ? 'עדכון מימדי גוף' : 'מדידה חדשה'}>
       <div className="custom-form">
         <p className="muted small-text">הערכים מתחילים מהמדידה הקודמת. אפשר לדלג על מדידה ולא למלא אותה.</p>
         {MEASURES.map((m) =>
@@ -182,7 +189,8 @@ function MeasureSheet({ onClose, last }: { onClose: () => void; last?: Measureme
             </button>
           ),
         )}
-        <button className="btn primary" disabled={!Object.keys(vals).length} onClick={save}>שמירה</button>
+        <button className="btn primary" disabled={!Object.keys(vals).length} onClick={save}>{existing ? 'עדכון' : 'שמירה'}</button>
+        {existing && <button className="btn ghost small" onClick={remove}>מחיקת המדידה</button>}
       </div>
     </Sheet>
   );

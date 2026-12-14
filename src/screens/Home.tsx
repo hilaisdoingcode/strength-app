@@ -8,6 +8,8 @@ import { daysBetween, toDay } from '../logic/cycle';
 import { themeOf } from '../logic/theme';
 import { daysSinceMeasure } from '../logic/body';
 import { CardioSheet } from '../components/CardioSheet';
+import { DayLog, QuickSheet } from '../components/DayLog';
+import { MeasureSheet } from './Body';
 
 const DAY = 86_400_000;
 
@@ -15,9 +17,16 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
   const { data, patch, get } = useStore();
   const [other, setOther] = useState(false);
   const [cardio, setCardio] = useState(false);
+  const [quick, setQuick] = useState<'weight' | 'food' | null>(null);
+  const [measure, setMeasure] = useState(false);
+  const [diary, setDiary] = useState(false);
   const today = toDay();
   const sinceMeasure = daysSinceMeasure(data.body.measurements, today);
-  const measureDue = (sinceMeasure == null || sinceMeasure >= 7) && data.meta.measureSnooze !== today;
+  // Measurements are on Thursdays: remind on Thursday (unless done today), or once a Thursday was missed.
+  const thursday = new Date().getDay() === 4;
+  const measureDue = data.meta.measureSnooze !== today && sinceMeasure !== 0 && (thursday || (sinceMeasure != null && sinceMeasure >= 8));
+  const weighedToday = data.body.weights.some((w) => w.date === today);
+  const ateLogged = data.body.intake.some((x) => x.date === today);
   const snooze = () => patch({ meta: { ...get().meta, measureSnooze: today } });
   const nextId = nextWorkout(data.meta.lastWorkoutId);
   const wo = data.program.workouts.find((w) => w.id === nextId)!;
@@ -30,6 +39,8 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
 
   // Calendar days (yesterday evening is "yesterday", even if it was less than 24 hours ago).
   const daysAgo = lastSession ? daysBetween(toDay(new Date(lastSession.startedAt)), today) : null;
+
+  if (diary) return <DayLog onBack={() => setDiary(false)} />;
 
   return (
     <div className={`page w-${wo.id}`}>
@@ -49,8 +60,8 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
       {measureDue && (
         <div className="banner">
           <span>📏</span>
-          <button className="banner-text" onClick={onGoBody}>
-            {sinceMeasure == null ? 'אפשר להתחיל לעקוב אחרי מדידות (פעם בשבוע).' : `עבר שבוע מהמדידה האחרונה. זמן למדידה חדשה?`}
+          <button className="banner-text" onClick={() => setMeasure(true)}>
+            {thursday ? 'יום חמישי, יום מדידות! לעדכן מימדי גוף?' : `עברו ${sinceMeasure} ימים מהמדידה האחרונה (המדידות בימי חמישי). לעדכן עכשיו?`}
           </button>
           <button className="icon-btn" aria-label="לא היום" onClick={snooze}>✕</button>
         </div>
@@ -90,6 +101,27 @@ export function Home({ onGoSettings, onGoBody }: { onGoSettings: () => void; onG
 
       <button className="btn soft" onClick={() => setCardio(true)}>➕ רישום אירובי / פילאטיס</button>
       <CardioSheet open={cardio} onClose={() => setCardio(false)} />
+
+      <div className="quick-row">
+        <button className="quick-btn" onClick={() => setQuick('weight')}>
+          <span className="quick-icon">⚖️</span>
+          <span>הכנסת משקל יומי</span>
+          {weighedToday && <span className="quick-done">✓ היום</span>}
+        </button>
+        <button className="quick-btn" onClick={() => setQuick('food')}>
+          <span className="quick-icon">🍽️</span>
+          <span>הכנסת יומן תזונתי</span>
+          {ateLogged && <span className="quick-done">✓ היום</span>}
+        </button>
+        <button className="quick-btn" onClick={() => setMeasure(true)}>
+          <span className="quick-icon">📏</span>
+          <span>עדכון מימדי גוף</span>
+          {sinceMeasure === 0 && <span className="quick-done">✓ היום</span>}
+        </button>
+      </div>
+      <button className="btn ghost" onClick={() => setDiary(true)}>📅 יומן כללי (כל מדד, בכל תאריך)</button>
+      <QuickSheet kind={quick} onClose={() => setQuick(null)} />
+      {measure && <MeasureSheet onClose={() => setMeasure(false)} />}
 
       {lastSession && (
         <p className="muted center">

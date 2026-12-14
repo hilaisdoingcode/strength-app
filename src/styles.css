@@ -871,3 +871,13 @@ input[type='date'].text-input { min-height: 48px; }
 .food-day .muted { font-size: 12px; margin-inline-start: 4px; }
 .food-ok { color: var(--mint-deep); }
 .food-edit { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--accent-soft); }
+
+/* home quick log + general diary */
+.quick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quick-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 18px; border: 0; background: var(--card, #fff); box-shadow: var(--btn-shadow, none); font: inherit; font-size: 13px; font-weight: 700; color: var(--accent-deep); text-align: center; line-height: 1.25; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.quick-icon { font-size: 24px; }
+.quick-done { font-size: 11px; color: var(--mint-deep); font-weight: 800; }
+.entry { display: flex; flex-direction: column; gap: 8px; }
+.entry.row-2 { flex-direction: row; flex-wrap: wrap; }
+.entry.row-2 > * { flex: 1; }
+.day-title { font-weight: 800; color: var(--accent-deep); text-align: center; margin-top: 4px; }

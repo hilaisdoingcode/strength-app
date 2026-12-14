@@ -7,16 +7,16 @@ import { uid } from '../logic/format';
 import { Sheet, Stepper } from './ui';
 
 /** Log (or edit) a cardio or pilates workout. */
-export function CardioSheet({ open, onClose, edit }: { open: boolean; onClose: () => void; edit?: CardioLog }) {
+export function CardioSheet({ open, onClose, edit, date }: { open: boolean; onClose: () => void; edit?: CardioLog; date?: string }) {
   if (!open) return null;
-  return <CardioForm key={edit?.id ?? 'new'} onClose={onClose} edit={edit} />;
+  return <CardioForm key={edit?.id ?? 'new'} onClose={onClose} edit={edit} day={date} />;
 }
 
-function CardioForm({ onClose, edit }: { onClose: () => void; edit?: CardioLog }) {
+function CardioForm({ onClose, edit, day }: { onClose: () => void; edit?: CardioLog; day?: string }) {
   const { get, patch } = useStore();
   const last = get().body.cardio[get().body.cardio.length - 1];
   const [type, setType] = useState<CardioType>(edit?.type ?? last?.type ?? 'walk');
-  const [date, setDate] = useState(edit?.date ?? toDay());
+  const [date, setDate] = useState(edit?.date ?? day ?? toDay());
   const [minutes, setMinutes] = useState(edit?.minutes ?? last?.minutes ?? 30);
   const [kcal, setKcal] = useState(edit?.kcal ?? 0);
   const [km, setKm] = useState(edit?.km ?? 0);
