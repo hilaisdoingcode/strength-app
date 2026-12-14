@@ -9,12 +9,12 @@ import { themeOf } from '../logic/theme';
 import { daysSinceMeasure } from '../logic/body';
 import { CardioSheet } from '../components/CardioSheet';
 import { QuickSheet } from '../components/DayLog';
-import { GoalsCard } from '../components/Goals';
+import { GoalCelebration, GoalsCard } from '../components/Goals';
 import { MeasureSheet } from './Body';
 
 const DAY = 86_400_000;
 
-export function Home({ onGoSettings, onGoDiary, onGoGoals }: { onGoSettings: () => void; onGoDiary: () => void; onGoGoals: () => void }) {
+export function Home({ onGoSettings, onGoGoals }: { onGoSettings: () => void; onGoGoals: () => void }) {
   const { data, patch, get } = useStore();
   const [other, setOther] = useState(false);
   const [cardio, setCardio] = useState(false);
@@ -94,7 +94,7 @@ export function Home({ onGoSettings, onGoDiary, onGoGoals }: { onGoSettings: () 
           <p className="muted small">הסבב ימשיך מהאימון שבאמת נעשה.</p>
         </div>
       ) : (
-        <button className="btn ghost" onClick={() => setOther(true)}>אימון אחר</button>
+        <button className="btn soft" onClick={() => setOther(true)}>אימון אחר</button>
       )}
 
       <button className="btn soft" onClick={() => setCardio(true)}>➕ רישום אירובי / פילאטיס</button>
@@ -117,8 +117,8 @@ export function Home({ onGoSettings, onGoDiary, onGoGoals }: { onGoSettings: () 
           {sinceMeasure === 0 && <span className="quick-done">✓ היום</span>}
         </button>
       </div>
-      <button className="btn ghost" onClick={onGoDiary}>📅 יומן (כל מדד, בכל תאריך)</button>
       <GoalsCard onSetup={onGoGoals} />
+      <GoalCelebration onNewGoal={onGoGoals} />
       <QuickSheet kind={quick} onClose={() => setQuick(null)} />
       {measure && <MeasureSheet onClose={() => setMeasure(false)} />}
 

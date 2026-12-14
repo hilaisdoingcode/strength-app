@@ -914,3 +914,8 @@ input[type='date'].text-input { min-height: 48px; }
 .goal-bar i { display: block; height: 100%; border-radius: 6px; background: var(--accent-strong); transition: width 0.4s; }
 .goal-row.reached .goal-bar i { background: var(--mint-deep); }
 .goal-row.reached .goal-status { color: var(--mint-deep); }
+.period-card { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.period-card .mini-btn { align-self: flex-start; }
+.celebrate { align-items: stretch; text-align: center; }
+.celebrate-icon { font-size: 48px; text-align: center; }
+.celebrate-title { font-size: 20px; font-weight: 800; color: var(--accent-deep); text-align: center; margin: 0; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { progressOf, strengthThisWeek, goalRows } from './goals';
+import { progressOf, strengthThisWeek, goalRows, goalToCelebrate, nextGoal } from './goals';
 import { emptyBody } from '../data/db';
 import type { Session } from '../types';
 
@@ -27,5 +27,22 @@ describe('goals', () => {
       ['weight', 25, 'נשארו 3 ק״ג'],
       ['perWeek', 0, 'עוד 3 עד סוף השבוע (שבת)'],
     ]);
+  });
+});
+
+describe('reaching a goal', () => {
+  const body = { ...emptyBody(), weights: [{ date: '2026-12-14', kg: 57.9 }] };
+  const base = { body, sessions: [], program: { exercises: {}, workouts: [] } as never };
+  it('celebrates a reached goal once', () => {
+    const meta = { goals: { weight: { target: 58, start: 62 } } } as never;
+    expect(goalToCelebrate({ ...base, meta }, '2026-12-14')?.id).toBe('weight');
+    const after = { goals: { weight: { target: 58, start: 62 } }, celebrated: ['weight:58'] } as never;
+    expect(goalToCelebrate({ ...base, meta: after }, '2026-12-14')).toBeNull();
+  });
+  it('suggests the same distance again from where she is now', () => {
+    const meta = { goals: { weight: { target: 58, start: 62 }, perWeek: 3 } } as never;
+    const g = nextGoal({ ...base, meta }, 'weight');
+    expect(g.weight).toEqual({ start: 57.9, target: 54 });
+    expect(nextGoal({ ...base, meta }, 'perWeek').perWeek).toBe(4);
   });
 });

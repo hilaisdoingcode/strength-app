@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { Goals, MeasureKey } from '../types';
 import { useStore } from '../store';
-import { Stepper } from './ui';
+import { Sheet, Stepper } from './ui';
+import { Glitter } from './Glitter';
 import { MEASURES } from '../logic/body';
-import { currentMeasure, currentWeight, goalRows, liftBest, liftOptions } from '../logic/goals';
+import { currentMeasure, currentWeight, goalRows, goalToCelebrate, liftBest, liftOptions, nextGoal } from '../logic/goals';
 import { fmtNum } from '../logic/format';
 
 /** Settings → goals: weight, strength workouts per week, measurements, a working weight in an exercise. */
@@ -130,5 +131,43 @@ export function GoalsCard({ onSetup }: { onSetup: () => void }) {
       ))}
       <button className="mini-btn" onClick={onSetup}>עריכת היעדים</button>
     </div>
+  );
+}
+
+/** A small party when a goal is reached, once per goal, with the offer to set the next one. */
+export function GoalCelebration({ onNewGoal }: { onNewGoal: () => void }) {
+  const { data, get, patch } = useStore();
+  const row = goalToCelebrate(data);
+  if (!row) return null;
+  const weekly = row.id === 'perWeek';
+  const mark = (goals?: Goals) => {
+    const meta = get().meta;
+    patch({ meta: { ...meta, goals: goals ?? meta.goals, celebrated: [...(meta.celebrated ?? []), row.key].slice(-50) } });
+  };
+  return (
+    <>
+      <Glitter />
+      <Sheet open onClose={() => mark()} title="🎉 הגעת ליעד!">
+        <div className="custom-form celebrate">
+          <div className="celebrate-icon">{row.icon}</div>
+          <p className="celebrate-title">{weekly ? 'עמדת ביעד האימונים של השבוע!' : `${row.title}: עמדת ביעד!`}</p>
+          <p className="muted center">{row.detail}</p>
+          <p className="center">{weekly ? 'כל הכבוד על ההתמדה 💪 רוצה להעלות את היעד השבועי?' : 'איזה כיף, כל הכבוד! 💜 רוצה לקבוע יעד חדש?'}</p>
+          <button
+            className="btn primary"
+            onClick={() => {
+              mark(nextGoal(get(), row.id));
+              onNewGoal();
+            }}
+          >
+            {weekly ? 'כן, להעלות את היעד' : 'כן, יעד חדש'}
+          </button>
+          <button className="btn ghost" onClick={() => mark()}>
+            {weekly ? 'לא, להשאיר ככה' : 'לא עכשיו'}
+          </button>
+          {!weekly && <p className="muted small-text center">ב"כן" נפתח מסך היעדים עם הצעה ליעד הבא, ואפשר לשנות אותה.</p>}
+        </div>
+      </Sheet>
+    </>
   );
 }

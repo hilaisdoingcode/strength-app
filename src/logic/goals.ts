@@ -1,5 +1,5 @@
 /** Personal goals: progress from where she started to the target. */
-import type { AppData, Body, ExerciseDef, MeasureKey, Program, Session } from '../types';
+import type { AppData, Body, ExerciseDef, Goals, MeasureKey, Program, Session } from '../types';
 import { movingAverage, MEASURES } from './body';
 import { toDay } from './cycle';
 import { chartable, weekStart } from './insights';
@@ -46,6 +46,8 @@ export function liftOptions(program: Program): ExerciseDef[] {
 
 export interface GoalRow {
   id: string;
+  /** Changes when the goal changes (and every week for the weekly goal): celebrate once per key. */
+  key: string;
   icon: string;
   title: string;
   /** e.g. "61.4 → 58 ק״ג" */
@@ -67,6 +69,7 @@ export function goalRows(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'pro
     const p = progressOf(g.weight.start, cur, g.weight.target);
     rows.push({
       id: 'weight',
+      key: `weight:${g.weight.target}`,
       icon: '⚖️',
       title: 'משקל',
       detail: `עכשיו ${fmtNum(cur)} (ממוצע) · יעד ${fmtNum(g.weight.target)} ק״ג`,
@@ -78,6 +81,7 @@ export function goalRows(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'pro
     const n = strengthThisWeek(data.sessions, today);
     rows.push({
       id: 'perWeek',
+      key: `perWeek:${weekStart(today)}`,
       icon: '🏋️‍♀️',
       title: 'אימוני כוח השבוע',
       detail: `${n} מתוך ${g.perWeek}`,
@@ -92,6 +96,7 @@ export function goalRows(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'pro
     const p = progressOf(m.start, cur, m.target);
     rows.push({
       id: `m-${m.key}`,
+      key: `m-${m.key}:${m.target}`,
       icon: '📏',
       title: label,
       detail: `עכשיו ${fmtNum(cur)} · יעד ${fmtNum(m.target)} ס״מ`,
@@ -105,6 +110,7 @@ export function goalRows(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'pro
     const p = progressOf(l.start, cur, l.target);
     rows.push({
       id: `l-${l.exerciseId}`,
+      key: `l-${l.exerciseId}:${l.target}`,
       icon: '🏆',
       title: def?.name ?? 'תרגיל',
       detail: `הכי כבד עד עכשיו ${fmtNum(cur)} · יעד ${fmtNum(l.target)} ק״ג`,
@@ -113,4 +119,42 @@ export function goalRows(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'pro
     });
   }
   return rows;
+}
+
+/** The first reached goal not celebrated yet. */
+export function goalToCelebrate(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'program'>, today = toDay()): GoalRow | null {
+  const done = new Set(data.meta.celebrated ?? []);
+  return goalRows(data, today).find((r) => r.reached && !done.has(r.key)) ?? null;
+}
+
+const half = (n: number) => Math.round(n * 2) / 2;
+
+/**
+ * A next goal after reaching one: start from where she is now and go the same distance again
+ * (weight and measurements), +5 kg on a lift, one more workout a week (up to 6).
+ */
+export function nextGoal(data: Pick<AppData, 'meta' | 'body' | 'sessions' | 'program'>, rowId: string): Goals {
+  const g: Goals = { ...(data.meta.goals ?? {}) };
+  if (rowId === 'weight' && g.weight) {
+    const cur = currentWeight(data.body) ?? g.weight.target;
+    const step = g.weight.target - g.weight.start || -2;
+    g.weight = { start: cur, target: half(cur + step) };
+  } else if (rowId === 'perWeek' && g.perWeek) {
+    g.perWeek = Math.min(6, g.perWeek + 1);
+  } else if (rowId.startsWith('m-')) {
+    const key = rowId.slice(2) as MeasureKey;
+    g.measures = (g.measures ?? []).map((m) => {
+      if (m.key !== key) return m;
+      const cur = currentMeasure(data.body, key) ?? m.target;
+      return { key, start: cur, target: half(cur + (m.target - m.start || -2)) };
+    });
+  } else if (rowId.startsWith('l-')) {
+    const id = rowId.slice(2);
+    g.lifts = (g.lifts ?? []).map((l) => {
+      if (l.exerciseId !== id) return l;
+      const cur = Math.max(liftBest(data.sessions, id), l.target);
+      return { exerciseId: id, start: cur, target: Math.round((cur + 5) / 2.5) * 2.5 };
+    });
+  }
+  return g;
 }

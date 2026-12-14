@@ -7,6 +7,7 @@ import { CycleButtons } from '../components/CycleButtons';
 import { WeightHistory } from './WeightHistory';
 import { HealthCard } from '../components/HealthCard';
 import { FoodCard, FoodHistory } from '../components/FoodWeek';
+import { CycleHistory } from './CycleHistory';
 import { daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
 import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
 import { fmtDate as fmtDay, fmtNum } from '../logic/format';
@@ -15,13 +16,14 @@ import { fmtDate as fmtDay, fmtNum } from '../logic/format';
 const signed = (n: number) => `⁦${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n))}⁩`;
 
 export function Body() {
-  const [page, setPage] = useState<'main' | 'weights' | 'food'>('main');
+  const [page, setPage] = useState<'main' | 'weights' | 'food' | 'cycle'>('main');
   if (page === 'weights') return <WeightHistory onBack={() => setPage('main')} />;
   if (page === 'food') return <FoodHistory onBack={() => setPage('main')} />;
+  if (page === 'cycle') return <CycleHistory onBack={() => setPage('main')} />;
   return (
     <div className="page">
       <Header title="גוף" />
-      <CycleCard />
+      <CycleCard onHistory={() => setPage('cycle')} />
       <WeightCard onHistory={() => setPage('weights')} />
       <MeasureCard />
       <FoodCard onHistory={() => setPage('food')} />
@@ -206,13 +208,8 @@ export function MeasureSheet({ onClose, last, date }: { onClose: () => void; las
 }
 
 // ---------- cycle ----------
-function CycleCard() {
-  const { data, get, patch } = useStore();
-  const [adding, setAdding] = useState(false);
-  const [start, setStart] = useState(toDay());
-  const [end, setEnd] = useState('');
-  const [editEnd, setEditEnd] = useState<string | null>(null);
-  const [endDate, setEndDate] = useState('');
+function CycleCard({ onHistory }: { onHistory: () => void }) {
+  const { data } = useStore();
   const periods = normalizePeriods(data.body.periods);
   const ends = data.body.periodEnds;
   const today = toDay();
@@ -220,26 +217,13 @@ function CycleCard() {
   const len = averageCycleLength(periods);
   const plen = averagePeriodLength(periods, ends);
 
-  const save = (p: string[], e: Record<string, string>) => {
-    const keep = normalizePeriods(p);
-    const clean = Object.fromEntries(Object.entries(e).filter(([k, v]) => keep.includes(k) && v >= k));
-    patch({ body: { ...get().body, periods: keep, periodEnds: clean } });
-  };
-  const setEndFor = (s: string, d: string) => {
-    const e = { ...get().body.periodEnds };
-    if (d) e[s] = d;
-    else delete e[s];
-    save(periods, e);
-    setEditEnd(null);
-  };
-
   return (
     <div className="card body-card">
       <div className="card-title">🌸 מחזור</div>
       {cyc ? (
         <p className="phase-line">{phaseNote(cyc)}</p>
       ) : (
-        <p className="muted">עוד אין תאריכים. אפשר ללחוץ על הכפתור כשהמחזור מתחיל, או להוסיף את תאריך ההתחלה של המחזור האחרון (ואם את זוכרת, גם של הקודמים).</p>
+        <p className="muted">עוד אין תאריכים. אפשר ללחוץ על הכפתור כשהמחזור מתחיל, או להוסיף מחזורים קודמים בהיסטוריה.</p>
       )}
       <CycleButtons />
       {periods.length > 0 && (
@@ -249,54 +233,10 @@ function CycleCard() {
           {cyc && ` · המחזור הבא צפוי בערך ב-${fmtDay(cyc.nextDate)}`}
         </p>
       )}
-      <div className="period-rows">
-        {[...periods].reverse().slice(0, 8).map((p) => {
-          const d = periodDays(p, ends);
-          return (
-            <div key={p} className="period-row">
-              <span className="pr-dates">
-                <strong>{fmtDay(p)}</strong>
-                {ends[p] ? <> ← {fmtDay(ends[p])}{d ? <span className="muted"> ({d} ימים)</span> : null}</> : null}
-              </span>
-              {editEnd === p ? (
-                <span className="pr-edit">
-                  <input className="text-input" type="date" value={endDate} min={p} max={today} onChange={(e) => setEndDate(e.target.value)} />
-                  <button className="mini-btn" onClick={() => setEndFor(p, endDate)}>שמירה</button>
-                </span>
-              ) : (
-                <button className="mini-btn" onClick={() => { setEditEnd(p); setEndDate(ends[p] ?? (addDays(p, plen - 1) > today ? today : addDays(p, plen - 1))); }}>
-                  {ends[p] ? 'שינוי סיום' : 'סימון סיום'}
-                </button>
-              )}
-              <button className="icon-btn" aria-label="מחיקה" onClick={() => confirm(`למחוק את המחזור שהתחיל ב-${fmtDay(p)}?`) && save(periods.filter((x) => x !== p), ends)}>✕</button>
-            </div>
-          );
-        })}
-      </div>
-      {adding ? (
-        <div className="custom-form">
-          <label className="field">
-            <span>התחיל ב-</span>
-            <input className="text-input" type="date" value={start} max={today} onChange={(e) => setStart(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>נגמר ב- (לא חובה)</span>
-            <input className="text-input" type="date" value={end} min={start} max={today} onChange={(e) => setEnd(e.target.value)} />
-          </label>
-          <button
-            className="btn primary"
-            onClick={() => {
-              if (start) save([...periods, start], end && end >= start ? { ...ends, [start]: end } : ends);
-              setAdding(false);
-              setEnd('');
-            }}
-          >
-            הוספה
-          </button>
-        </div>
-      ) : (
-        <button className="btn ghost small" onClick={() => setAdding(true)}>+ הוספת מחזור מהעבר</button>
-      )}
+      <button className="link-row" onClick={onHistory}>
+        <span>📋 היסטוריית מחזור ({periods.length})</span>
+        <span aria-hidden>‹</span>
+      </button>
       <p className="gentle">
         🌷 בשבוע שלפני המחזור ובימי המחזור עצמם, אימון חלש לא יוביל להורדת משקל. האפליקציה פשוט תחזור על אותו יעד.
       </p>

@@ -167,6 +167,8 @@ export interface Meta {
   theme?: ThemeId;
   /** Personal goals (set in Settings). */
   goals?: Goals;
+  /** Goals already celebrated (GoalRow.key), so the celebration shows once. */
+  celebrated?: string[];
 }
 
 export interface Goals {
