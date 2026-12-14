@@ -6,6 +6,7 @@ import type { Body, Session } from '../types';
 import { addDays, cycleOn, toDay } from './cycle';
 import { trendOver, isCardio } from './body';
 import { fmtNum } from './format';
+import { weekendEffect } from './insights';
 
 export interface Tip {
   id: string;
@@ -104,6 +105,15 @@ export function recommendations(body: Body, sessions: Session[], today = toDay()
       id: 'kcal',
       icon: '🍽️',
       text: `הממוצע שלך ${Math.round(avgKcal)} קלוריות ביום והמשקל יציב, אז כנראה שזו בערך כמות האיזון שלך כרגע. אם תרצי יעד מותאם אישית ובריא, דיאטנית קלינית יכולה לעזור לבנות אותו.`,
+    });
+  }
+
+  const we = weekendEffect(body, today);
+  if (flat && we && we.weekend - we.weekday >= 400) {
+    tips.push({
+      id: 'weekend',
+      icon: '🗓️',
+      text: `בשישי–שבת את אוכלת בממוצע ${we.weekend - we.weekday} קלוריות יותר מבאמצע השבוע. זה טבעי לגמרי, ולפעמים זה בדיוק מה שמאזן את השבוע. אם תרצי לשנות משהו, סופ״ש הוא מקום טוב להתחיל בו, למשל ארוחה עשירה בחלבון לפני יציאה.`,
     });
   }
 

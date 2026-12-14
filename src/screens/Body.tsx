@@ -6,6 +6,7 @@ import { LineChart } from '../components/LineChart';
 import { CycleButtons } from '../components/CycleButtons';
 import { WeightHistory } from './WeightHistory';
 import { HealthCard } from '../components/HealthCard';
+import { FoodWeek } from '../components/FoodWeek';
 import { daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
 import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
 import { fmtDate as fmtDay, fmtNum } from '../logic/format';
@@ -22,7 +23,7 @@ export function Body() {
       <CycleCard />
       <WeightCard onHistory={() => setPage('weights')} />
       <MeasureCard />
-      <CaloriesCard />
+      <FoodWeek />
       <HealthCard />
     </div>
   );
@@ -286,68 +287,4 @@ function CycleCard() {
 }
 
 // ---------- calories and protein eaten ----------
-function CaloriesCard() {
-  const { data, get, patch } = useStore();
-  const today = toDay();
-  const [date, setDate] = useState(today);
-  const intake = data.body.intake;
-  const existing = intake.find((x) => x.date === date);
-  const lastK = [...intake].reverse().find((x) => x.kcal != null)?.kcal;
-  const lastP = [...intake].reverse().find((x) => x.protein != null)?.protein;
-  const [kcal, setKcal] = useState(existing?.kcal ?? lastK ?? 1600);
-  const [protein, setProtein] = useState(existing?.protein ?? lastP ?? 100);
-  const [saved, setSaved] = useState(false);
-  const week = intake.filter((x) => x.date > addDays(today, -7));
-  const avgOf = (k: 'kcal' | 'protein') => {
-    const v = week.map((x) => x[k]).filter((n): n is number => n != null);
-    return v.length ? { avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), n: v.length } : null;
-  };
-  const ak = avgOf('kcal');
-  const ap = avgOf('protein');
-  const lastW = data.body.weights[data.body.weights.length - 1]?.kg;
-
-  const pick = (d: string) => {
-    setDate(d);
-    const e = get().body.intake.find((x) => x.date === d);
-    if (e?.kcal != null) setKcal(e.kcal);
-    if (e?.protein != null) setProtein(e.protein);
-    setSaved(false);
-  };
-  const save = () => {
-    const body = get().body;
-    patch({ body: { ...body, intake: upsertByDate(body.intake, { date, kcal, protein }) } });
-    setSaved(true);
-  };
-  const change = (f: (v: number) => void) => (v: number) => { f(v); setSaved(false); };
-
-  return (
-    <div className="card body-card">
-      <div className="card-title">🍽️ תזונה</div>
-      <p className="muted small-text">מעתיקים לכאן את הסיכום היומי מאפליקציית {'\u2066Lose It!\u2069'}, וזה ישמש בהמשך להמלצות.</p>
-      <div className="chips">
-        {[0, 1, 2].map((i) => {
-          const d = addDays(today, -i);
-          return (
-            <button key={d} className={`chip${date === d ? ' on' : ''}`} onClick={() => pick(d)}>
-              {i === 0 ? 'היום' : i === 1 ? 'אתמול' : 'שלשום'}
-            </button>
-          );
-        })}
-      </div>
-      <div className="nutri-row">
-        <Stepper value={kcal} step={50} label="קלוריות" onChange={change(setKcal)} />
-        <Stepper value={protein} step={5} label="חלבון (גרם)" onChange={change(setProtein)} />
-      </div>
-      <button className="btn primary" onClick={save}>{saved ? '✓ נשמר' : existing ? 'עדכון' : 'שמירה'}</button>
-      {(ak || ap) && (
-        <p className="muted small-text">
-          ממוצע ב-7 הימים האחרונים:
-          {ak && ` ${ak.avg} קלוריות`}
-          {ak && ap && ' ·'}
-          {ap && ` ${ap.avg} גרם חלבון${lastW ? ` (${fmtNum(Math.round((ap.avg / lastW) * 10) / 10)} גרם לכל ק״ג משקל גוף)` : ''}`}
-        </p>
-      )}
-    </div>
-  );
-}
 

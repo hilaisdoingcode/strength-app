@@ -5,7 +5,7 @@ import { Header, Segmented } from '../components/ui';
 import { BarChart, LineChart } from '../components/LineChart';
 import { fullName } from '../components/VariantPicker';
 import { protectedBands } from './Body';
-import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, activityWeightWeeks, describeActivityVsWeight, rhrByCycle, rhrSeries, weeklyExercise, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
+import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, activityWeightWeeks, describeActivityVsWeight, describeIntakeVsWeight, intakeWeightWeeks, maintenanceEstimate, weekendEffect, weeklyIntake, rhrByCycle, rhrSeries, weeklyExercise, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
 import { recommendations } from '../logic/recommend';
 import { toDay } from '../logic/cycle';
 import { MEASURES } from '../logic/body';
@@ -299,6 +299,7 @@ function Links() {
           </div>
         );
       })}
+      <FoodLinks />
       <HealthLinks />
     </>
   );
@@ -377,5 +378,41 @@ function HealthLinks() {
     </div>
     )}
     </>
+  );
+}
+
+function FoodLinks() {
+  const { data } = useStore();
+  if (!data.body.intake.some((x) => x.kcal != null)) return null;
+  const weeks = weeklyIntake(data.body, 12);
+  const ma = weightTrendSeries(data.body).filter((p) => p.date >= weeks[0].date);
+  const domain: [string, string] = [weeks[0].date, toDay()];
+  const m = maintenanceEstimate(data.body);
+  const we = weekendEffect(data.body);
+  return (
+    <div className="card chart-card">
+      <div className="card-title">🔗 קלוריות מול מגמת המשקל</div>
+      <div className="mini-label">ממוצע קלוריות ביום, לפי שבוע</div>
+      <BarChart points={weeks} color="var(--lilac-deep)" />
+      <div className="mini-label">משקל (ממוצע 7 ימים)</div>
+      {ma.length ? (
+        <LineChart series={[{ points: ma, color: 'var(--pink-deep)', line: true, width: 3 }]} domain={domain} />
+      ) : (
+        <Empty text="עוד אין שקילות בתקופה הזו." />
+      )}
+      <p className="relation">{describeIntakeVsWeight(intakeWeightWeeks(data.body))}</p>
+      <p className="relation">
+        {m
+          ? `הערכה גסה של כמות האיזון שלך: בערך ${m.kcal} קלוריות ביום. החישוב לוקח את הממוצע שרשמת ב-28 הימים האחרונים (${m.days} ימים) ומתקן לפי שינוי של ${m.change > 0 ? '+' : m.change < 0 ? '−' : ''}${fmtNum(Math.abs(m.change))} ק״ג במגמת המשקל. זו הערכה, לא יעד: רישום חלקי, מים ומחזור משפיעים עליה.`
+          : 'הערכת כמות האיזון (כמה קלוריות שומרות על משקל יציב) תופיע אחרי 14 ימי רישום לפחות בחודש האחרון, עם שקילות בתחילתו ובסופו.'}
+      </p>
+      {we && Math.abs(we.weekend - we.weekday) >= 200 && (
+        <p className="relation">
+          {we.weekend > we.weekday
+            ? `בסופי שבוע (שישי–שבת) את אוכלת בממוצע ${we.weekend - we.weekday} קלוריות יותר מבאמצע השבוע (${we.weekend} לעומת ${we.weekday}).`
+            : `באמצע השבוע את אוכלת בממוצע ${we.weekday - we.weekend} קלוריות יותר מבסופי שבוע (${we.weekday} לעומת ${we.weekend}).`}
+        </p>
+      )}
+    </div>
   );
 }

@@ -254,3 +254,79 @@ export function describeActivityVsWeight(ws: ActivityWeek[]): string[] {
   }
   return lines;
 }
+
+const meanOf = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/** Average logged calories per week (0 when nothing was logged), for the last n weeks. */
+export function weeklyIntake(body: Body, weeks: number, today = toDay()): Pt[] {
+  const last = weekStart(today);
+  const out: Pt[] = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const wk = addDays(last, -7 * i);
+    const end = addDays(wk, 7);
+    const ks = body.intake.filter((x) => x.date >= wk && x.date < end && x.kcal != null).map((x) => x.kcal!);
+    out.push({ date: wk, v: ks.length ? Math.round(meanOf(ks)) : 0 });
+  }
+  return out;
+}
+
+export interface IntakeWeek {
+  week: string;
+  kcal: number;
+  change: number;
+}
+
+/** Completed weeks with at least 4 logged days and weigh-ins at both ends. */
+export function intakeWeightWeeks(body: Body, weeks = 26, today = toDay()): IntakeWeek[] {
+  const ma = weightTrendSeries(body);
+  const out: IntakeWeek[] = [];
+  for (const p of weeklyIntake(body, weeks, today).slice(0, -1)) {
+    const end = addDays(p.date, 7);
+    const n = body.intake.filter((x) => x.date >= p.date && x.date < end && x.kcal != null).length;
+    if (n < 4) continue;
+    const a = valueAt(ma, p.date, 4);
+    const b = valueAt(ma, end, 4);
+    if (a == null || b == null) continue;
+    out.push({ week: p.date, kcal: p.v, change: Math.round((b - a) * 100) / 100 });
+  }
+  return out;
+}
+
+export function describeIntakeVsWeight(ws: IntakeWeek[]): string {
+  if (ws.length < MIN_POINTS) return `צריך לפחות ${MIN_POINTS} שבועות עם 4 ימי רישום ומעלה ושקילות (יש ${ws.length} כרגע).`;
+  const r = pearson(ws.map((w) => w.kcal), ws.map((w) => w.change));
+  if (r == null || Math.abs(r) < 0.3) return 'כרגע לא רואים קשר ברור בין הקלוריות בשבוע לשינוי במשקל. לפעמים מים ומחזור מסתירים את המגמה, ושווה לחכות לעוד שבועות.';
+  const strength = Math.abs(r) >= 0.6 ? 'קשר די ברור' : 'קשר מתון';
+  return r > 0
+    ? `${strength}: בשבועות שאכלת יותר, המשקל עלה יותר (או ירד פחות).`
+    : `${strength}, והפוך מהצפוי: בשבועות שאכלת יותר המשקל דווקא ירד יותר. ייתכן שאלה שבועות עם יותר פעילות.`;
+}
+
+/**
+ * Rough maintenance estimate from the last 28 days: average logged calories, corrected by the change
+ * in the weight trend (about 7700 kcal per kg). Only with at least 14 logged days. Not a target.
+ */
+export function maintenanceEstimate(body: Body, today = toDay()): { kcal: number; days: number; change: number } | null {
+  const from = addDays(today, -28);
+  const ks = body.intake.filter((x) => x.date > from && x.kcal != null).map((x) => x.kcal!);
+  if (ks.length < 14) return null;
+  const ma = weightTrendSeries(body);
+  const a = valueAt(ma, from, 7);
+  const b = valueAt(ma, today, 7);
+  if (a == null || b == null) return null;
+  const change = Math.round((b - a) * 10) / 10;
+  const est = Math.round((meanOf(ks) - (change * 7700) / 28) / 50) * 50;
+  if (est < 1000 || est > 4000) return null;
+  return { kcal: est, days: ks.length, change };
+}
+
+/** Weekend (Friday–Saturday) vs weekday calories over the last 8 weeks. */
+export function weekendEffect(body: Body, today = toDay()): { weekend: number; weekday: number } | null {
+  const from = addDays(today, -56);
+  const rows = body.intake.filter((x) => x.date > from && x.kcal != null);
+  const dow = (d: string) => new Date(`${d}T12:00:00`).getDay();
+  const we = rows.filter((x) => dow(x.date) >= 5).map((x) => x.kcal!);
+  const wd = rows.filter((x) => dow(x.date) < 5).map((x) => x.kcal!);
+  if (we.length < 3 || wd.length < 6) return null;
+  return { weekend: Math.round(meanOf(we)), weekday: Math.round(meanOf(wd)) };
+}
