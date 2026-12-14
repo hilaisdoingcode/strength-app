@@ -185,6 +185,8 @@ export interface CardioLog {
   kcal?: number;
   km?: number;
   note?: string;
+  /** Imported from Apple Health (a watch workout). */
+  source?: 'health';
 }
 
 /** Everything outside the strength program. Dates are local 'YYYY-MM-DD'. */
@@ -197,6 +199,16 @@ export interface Body {
   cardio: CardioLog[];
   /** Calories and protein (g) eaten per day (typed in from Lose It!). */
   intake: { date: string; kcal?: number; protein?: number }[];
+  /** Imported from Apple Health. */
+  health: HealthData;
+}
+
+export interface HealthData {
+  /** Hours of sleep (or time in bed) per night, keyed by the wake-up day. */
+  sleep: { date: string; hours: number; bed?: string; wake?: string }[];
+  /** Resting heart rate per day. */
+  rhr: { date: string; bpm: number }[];
+  lastImport?: string;
 }
 
 export interface AppData {

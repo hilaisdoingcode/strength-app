@@ -4,7 +4,7 @@ import { addDays } from './cycle';
 import { recommendations, weightStatus } from './recommend';
 
 const TODAY = '2026-06-30';
-const empty = (): Body => ({ periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [] });
+const empty = (): Body => ({ periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [], health: { sleep: [], rhr: [] } });
 const days = (n: number, f: (d: string, i: number) => void) => {
   for (let i = n - 1; i >= 0; i--) f(addDays(TODAY, -i), n - 1 - i);
 };
@@ -101,5 +101,15 @@ describe('recommendations', () => {
     b.measurements = [{ date: addDays(TODAY, -28), values: { waist: 72 } }, { date: TODAY, values: { waist: 71 } }];
     days(7, (date) => b.intake.push({ protein: 60, date }));
     expect(recommendations(b, sessions(1), TODAY).length).toBe(4);
+  });
+});
+
+describe('sleep and resting heart rate tips', () => {
+  it('suggests an easier day after short nights, and nothing when sleep is fine', () => {
+    const base = empty();
+    const short = { ...base, health: { sleep: [{ date: '2026-12-13', hours: 5.2 }, { date: '2026-12-14', hours: 5.6 }], rhr: [] } };
+    expect(recommendations(short, [], '2026-12-14').some((t) => t.id === 'sleep')).toBe(true);
+    const fine = { ...base, health: { sleep: [{ date: '2026-12-13', hours: 7.5 }, { date: '2026-12-14', hours: 7 }], rhr: [] } };
+    expect(recommendations(fine, [], '2026-12-14').some((t) => t.id === 'sleep')).toBe(false);
   });
 });

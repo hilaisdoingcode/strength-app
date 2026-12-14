@@ -5,6 +5,7 @@ import { Header, Sheet, Stepper } from '../components/ui';
 import { LineChart } from '../components/LineChart';
 import { CycleButtons } from '../components/CycleButtons';
 import { WeightHistory } from './WeightHistory';
+import { HealthCard } from '../components/HealthCard';
 import { daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
 import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
 import { fmtDate as fmtDay, fmtNum } from '../logic/format';
@@ -22,6 +23,7 @@ export function Body() {
       <WeightCard onHistory={() => setPage('weights')} />
       <MeasureCard />
       <CaloriesCard />
+      <HealthCard />
     </div>
   );
 }

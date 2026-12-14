@@ -185,3 +185,58 @@ export function describeRelation(nameA: string, nameB: string, rel: { n: number;
   const strength = Math.abs(r) >= 0.6 ? 'קשר די ברור' : 'קשר מתון';
   return `${strength}: כש${nameA} עולה, יש נטייה ל${r > 0 ? 'עלייה' : 'ירידה'} ב${nameB}.`;
 }
+
+/** Hours of sleep per night (keyed by the wake-up day). */
+export function sleepSeries(body: Body): Pt[] {
+  return body.health.sleep.map((n) => ({ date: n.date, v: n.hours }));
+}
+
+/** Resting heart rate per day. */
+export function rhrSeries(body: Body): Pt[] {
+  return body.health.rhr.map((r) => ({ date: r.date, v: r.bpm }));
+}
+
+/** How hard each workout felt: the average difficulty rating (1–5) of its rated exercises. */
+export function difficultySeries(sessions: Session[]): Pt[] {
+  const out: Pt[] = [];
+  for (const s of sessions) {
+    const ds = s.exercises.filter((e) => e.status === 'done' && e.difficulty).map((e) => e.difficulty!);
+    if (!ds.length) continue;
+    out.push({ date: dayOf(s), v: Math.round((ds.reduce((a, b) => a + b, 0) / ds.length) * 10) / 10 });
+  }
+  return out;
+}
+
+/** Same-day pairs only (the night before a workout and how it felt). */
+export function relateSameDay(a: Pt[], b: Pt[]): { n: number; r: number | null } {
+  const byDay = new Map(a.map((p) => [p.date, p.v]));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const p of b) {
+    const v = byDay.get(p.date);
+    if (v == null) continue;
+    xs.push(v);
+    ys.push(p.v);
+  }
+  return { n: xs.length, r: xs.length >= MIN_POINTS ? pearson(xs, ys) : null };
+}
+
+export function describeSleepVsWorkout(rel: { n: number; r: number | null }): string {
+  if (rel.n < MIN_POINTS) return `צריך לפחות ${MIN_POINTS} אימונים עם נתוני שינה מהלילה שלפניהם (יש ${rel.n} כרגע).`;
+  const r = rel.r;
+  if (r == null || Math.abs(r) < 0.3) return 'כרגע לא רואים קשר ברור בין כמות השינה לתחושת האימון למחרת.';
+  const strength = Math.abs(r) >= 0.6 ? 'קשר די ברור' : 'קשר מתון';
+  return r < 0
+    ? `${strength}: אחרי לילות עם יותר שינה, האימון הרגיש קל יותר.`
+    : `${strength}, והפעם הפוך מהצפוי: אחרי לילות עם יותר שינה, האימון הרגיש דווקא קשה יותר.`;
+}
+
+/** Resting heart rate in the protected days (the week before and during the period) vs the rest. */
+export function rhrByCycle(rhr: Pt[], bands: { from: string; to: string }[]): { inside: number; outside: number; nIn: number; nOut: number } | null {
+  const inBand = (d: string) => bands.some((b) => d >= b.from && d <= b.to);
+  const a = rhr.filter((p) => inBand(p.date)).map((p) => p.v);
+  const b = rhr.filter((p) => !inBand(p.date)).map((p) => p.v);
+  if (a.length < 3 || b.length < 3) return null;
+  const mean = (xs: number[]) => Math.round((xs.reduce((x, y) => x + y, 0) / xs.length) * 10) / 10;
+  return { inside: mean(a), outside: mean(b), nIn: a.length, nOut: b.length };
+}

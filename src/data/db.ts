@@ -17,10 +17,13 @@ function db() {
 
 export type KvKey = 'program' | 'states' | 'meta' | 'active' | 'body';
 
-export const emptyBody = (): Body => ({ periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [] });
+export const emptyBody = (): Body => ({ periods: [], periodEnds: {}, weights: [], measurements: [], cardio: [], intake: [], health: { sleep: [], rhr: [] } });
 
 /** Fill in parts of Body that an older version (or backup) didn't have. */
-export const withBody = (b: Partial<Body> | null | undefined): Body => ({ ...emptyBody(), ...(b ?? {}) });
+export const withBody = (b: Partial<Body> | null | undefined): Body => {
+  const e = emptyBody();
+  return { ...e, ...(b ?? {}), health: { ...e.health, ...(b?.health ?? {}) } };
+};
 
 export async function kvSet(key: KvKey, value: unknown) {
   await (await db()).put('kv', value, key);
