@@ -9,11 +9,12 @@ import { themeOf } from '../logic/theme';
 import { daysSinceMeasure } from '../logic/body';
 import { CardioSheet } from '../components/CardioSheet';
 import { QuickSheet } from '../components/DayLog';
+import { GoalsCard } from '../components/Goals';
 import { MeasureSheet } from './Body';
 
 const DAY = 86_400_000;
 
-export function Home({ onGoSettings, onGoDiary }: { onGoSettings: () => void; onGoDiary: () => void }) {
+export function Home({ onGoSettings, onGoDiary, onGoGoals }: { onGoSettings: () => void; onGoDiary: () => void; onGoGoals: () => void }) {
   const { data, patch, get } = useStore();
   const [other, setOther] = useState(false);
   const [cardio, setCardio] = useState(false);
@@ -117,6 +118,7 @@ export function Home({ onGoSettings, onGoDiary }: { onGoSettings: () => void; on
         </button>
       </div>
       <button className="btn ghost" onClick={onGoDiary}>📅 יומן (כל מדד, בכל תאריך)</button>
+      <GoalsCard onSetup={onGoGoals} />
       <QuickSheet kind={quick} onClose={() => setQuick(null)} />
       {measure && <MeasureSheet onClose={() => setMeasure(false)} />}
 

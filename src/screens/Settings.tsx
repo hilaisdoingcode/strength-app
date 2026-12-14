@@ -9,12 +9,25 @@ import { ProgramList } from '../components/ProgramList';
 import { APP_VERSION } from '../version';
 import { Help } from '../components/Help';
 import { THEMES } from '../logic/theme';
+import { GoalsEditor } from '../components/Goals';
+import { goalRows } from '../logic/goals';
+
+/** Section to open the next time Settings shows (e.g. "goals" from Home). */
+let openNext: string | null = null;
+export function openSettingsOn(id: string) {
+  openNext = id;
+}
 import type { WorkoutId } from '../types';
 
 export function Settings() {
   const { data, patch, get } = useStore();
   const [msg, setMsg] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => {
+    const o = openNext;
+    openNext = null;
+    return o;
+  });
+  const goalCount = goalRows(data).length;
   const restore = useRestore(setMsg);
   const [persisted, setPersisted] = useState<boolean | null>(null);
 
@@ -78,6 +91,10 @@ export function Settings() {
             </div>
           </details>
           {msg && <p className="toast-line">{msg}</p>}
+        </MenuSection>
+
+        <MenuSection id="goals" open={open} setOpen={setOpen} icon="🎯" title="יעדים" sub={goalCount ? `${goalCount} יעדים פעילים` : 'משקל, אימונים בשבוע, מדידות וכוח'}>
+          <GoalsEditor />
         </MenuSection>
 
         <MenuSection id="theme" open={open} setOpen={setOpen} icon="🎨" title="ערכת נושא" sub={`${theme.mark} ${theme.label}`}>

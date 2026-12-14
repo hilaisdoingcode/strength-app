@@ -165,6 +165,18 @@ export interface Meta {
   measureSnooze?: string;
   /** Look of the app. */
   theme?: ThemeId;
+  /** Personal goals (set in Settings). */
+  goals?: Goals;
+}
+
+export interface Goals {
+  /** Target body weight; start = the 7-day average when the goal was set. */
+  weight?: { target: number; start: number };
+  /** Strength workouts per week (Sunday–Saturday). */
+  perWeek?: number;
+  measures?: { key: MeasureKey; target: number; start: number }[];
+  /** Working weight (kg) to reach in an exercise. */
+  lifts?: { exerciseId: string; target: number; start: number }[];
 }
 
 export type MeasureKey = 'waist' | 'hips' | 'thigh' | 'belly' | 'arm';

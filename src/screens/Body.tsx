@@ -82,6 +82,15 @@ function WeightCard({ onHistory }: { onHistory: () => void }) {
           </div>
         </>
       )}
+      {data.meta.goals?.weight && ma.length > 0 && (
+        <p className="muted small-text">
+          🎯 יעד {fmtNum(data.meta.goals.weight.target)} ק״ג ·{' '}
+          {Math.abs(ma[ma.length - 1].kg - data.meta.goals.weight.target) < 0.05 ||
+          (data.meta.goals.weight.target < data.meta.goals.weight.start ? ma[ma.length - 1].kg <= data.meta.goals.weight.target : ma[ma.length - 1].kg >= data.meta.goals.weight.target)
+            ? 'הגעת! 🎉'
+            : `נשארו ${fmtNum(Math.round(Math.abs(ma[ma.length - 1].kg - data.meta.goals.weight.target) * 10) / 10)} ק״ג`}
+        </p>
+      )}
       {w.length > 0 && (
         <button className="link-row" onClick={onHistory}>
           <span>📋 היסטוריית שקילות ({w.length})</span>

@@ -899,3 +899,18 @@ input[type='date'].text-input { min-height: 48px; }
 .metric-name { font-weight: 700; }
 .metric-val { font-size: 13px; color: var(--accent-deep); font-weight: 700; }
 .metric-row:not(.has) .metric-val { color: var(--muted); font-weight: 600; }
+
+/* goals */
+.goals-editor { display: flex; flex-direction: column; gap: 14px; }
+.goal-block { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed var(--accent-soft); }
+.goal-block:last-child { border-bottom: 0; }
+.goal-add { display: flex; gap: 8px; }
+.goal-add select { flex: 1; min-width: 0; }
+.goals-card { display: flex; flex-direction: column; gap: 10px; }
+.goal-row { display: flex; flex-direction: column; gap: 4px; }
+.goal-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+.goal-status { font-size: 13px; color: var(--accent-deep); }
+.goal-bar { height: 10px; border-radius: 6px; background: var(--accent-soft); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: 6px; background: var(--accent-strong); transition: width 0.4s; }
+.goal-row.reached .goal-bar i { background: var(--mint-deep); }
+.goal-row.reached .goal-status { color: var(--mint-deep); }
