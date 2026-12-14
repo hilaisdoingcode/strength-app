@@ -41,7 +41,10 @@ export function recommendations(body: Body, sessions: Session[], today = toDay()
   const proteinDays = intake14.filter((x) => x.protein != null);
   const avgProtein = avg(proteinDays.map((x) => x.protein!));
   const avgKcal = avg(kcalDays.map((x) => x.kcal!));
-  const cardioPerWeek = body.cardio.filter((c) => c.date > from14 && isCardio(c.type)).reduce((a, c) => a + c.minutes, 0) / 2;
+  const loggedPerWeek = body.cardio.filter((c) => c.date > from14 && isCardio(c.type)).reduce((a, c) => a + c.minutes, 0) / 2;
+  // the watch's exercise minutes (green ring), when imported, already include walks
+  const watchPerWeek = (body.health.ex ?? []).filter((e) => e.date > from14).reduce((a, e) => a + e.min, 0) / 2;
+  const cardioPerWeek = Math.max(loggedPerWeek, watchPerWeek);
   const strength14 = sessions.filter((s) => toDay(new Date(s.startedAt)) > from14).length;
   const cyc = cycleOn(body.periods, today, body.periodEnds);
 

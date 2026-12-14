@@ -45,6 +45,25 @@ describe('parseHealthText', () => {
   });
 });
 
+describe('exercise minutes', () => {
+  it('sums the green-ring minutes per day, also when the Shortcut labels them rhr', () => {
+    const p = parseHealthText(
+      [
+        'rhr;2026-12-14T08:27:03+02:00;2026-12-14T14:04:08+02:00;63', // a real resting HR line
+        'rhr;2026-12-14T17:00:00+02:00;2026-12-14T17:01:00+02:00;1',
+        'rhr;2026-12-14T17:01:00+02:00;2026-12-14T17:02:00+02:00;1',
+        'rhr;2026-12-14T17:10:00+02:00;2026-12-14T17:22:00+02:00;12',
+        'ex;2026-12-13T09:00:00+02:00;2026-12-13T09:01:00+02:00;60 s', // seconds
+      ].join('\n'),
+    );
+    expect(p.rhr).toEqual([{ date: '2026-12-14', bpm: 63 }]);
+    expect(p.ex).toEqual([
+      { date: '2026-12-13', min: 1 },
+      { date: '2026-12-14', min: 14 },
+    ]);
+  });
+});
+
 describe('mergeHealth', () => {
   it('replaces re-imported days and never duplicates workouts', () => {
     const p = parseHealthText('rhr;2026-12-14T08:00:00;2026-12-14T08:00:00;58\nworkout;2026-12-14T18:00:00;2026-12-14T18:45:00;;Walk');
@@ -61,5 +80,13 @@ describe('mergeHealth', () => {
     const p = parseHealthText('workout;2026-12-14T18:00:00;2026-12-14T18:45:00;;Walk');
     const body = { ...emptyBody(), cardio: [{ id: 'm1', date: '2026-12-14', type: 'walk' as const, minutes: 40 }] };
     expect(mergeHealth(body, p).body.cardio).toHaveLength(1);
+  });
+});
+
+describe('resting HR is not mistaken for exercise', () => {
+  it('a one-minute resting HR sample of 60 stays resting HR', () => {
+    const p = parseHealthText('rhr;2026-12-14T08:00:00;2026-12-14T08:01:00;60');
+    expect(p.rhr).toEqual([{ date: '2026-12-14', bpm: 60 }]);
+    expect(p.ex).toEqual([]);
   });
 });

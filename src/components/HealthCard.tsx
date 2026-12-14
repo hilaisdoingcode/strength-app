@@ -7,7 +7,7 @@ import { Sheet } from './ui';
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-/** Resting heart rate and watch workouts from Apple Health (through a Shortcut that copies the data). */
+/** Resting heart rate and exercise minutes from Apple Health (through Shortcuts that copy the data). */
 export function HealthCard() {
   const { data, get, patch } = useStore();
   const [msg, setMsg] = useState<string | null>(null);
@@ -16,16 +16,18 @@ export function HealthCard() {
   const h = data.body.health;
   const today = toDay();
   const lastRhr = h.rhr[h.rhr.length - 1];
-  const watch = data.body.cardio.filter((c) => c.source === 'health' && c.date > addDays(today, -7)).length;
+  const exWeek = (h.ex ?? []).filter((e) => e.date > addDays(today, -7)).reduce((a, e) => a + e.min, 0);
+  const hasEx = (h.ex ?? []).length > 0;
   const rhrWeek = avg(h.rhr.filter((r) => r.date > addDays(today, -7)).map((r) => r.bpm));
 
   const run = (raw: string): boolean => {
     const p = parseHealthText(raw);
-    if (!p.rhr.length && !p.workouts.length) return false;
+    if (!p.rhr.length && !p.ex.length && !p.workouts.length) return false;
     const r = mergeHealth(get().body, p);
     patch({ body: r.body });
     const parts = [
       r.added.days ? `${r.added.days} ימי דופק` : '',
+      r.added.exDays ? `${r.added.exDays} ימי דקות פעילות` : '',
       r.added.workouts === 1 ? 'אימון חדש מהשעון' : r.added.workouts ? `${r.added.workouts} אימונים חדשים מהשעון` : '',
     ].filter(Boolean);
     setMsg(`יובא ✓ ${parts.join(' · ') || 'הכול כבר היה מעודכן'}`);
@@ -45,8 +47,8 @@ export function HealthCard() {
 
   return (
     <div className="card body-card">
-      <div className="card-title">⌚ דופק ואימונים מהשעון</div>
-      {h.rhr.length > 0 ? (
+      <div className="card-title">⌚ דופק ופעילות מהשעון</div>
+      {h.rhr.length > 0 || hasEx ? (
         <div className="trend-row">
           {lastRhr && (
             <div>
@@ -60,20 +62,22 @@ export function HealthCard() {
               <strong>{Math.round(rhrWeek)}</strong>
             </div>
           )}
-          <div>
-            <span className="muted">אימוני שעון השבוע</span>
-            <strong>{watch}</strong>
-          </div>
+          {hasEx && (
+            <div>
+              <span className="muted">דקות פעילות ב-7 ימים</span>
+              <strong>{exWeek}</strong>
+            </div>
+          )}
         </div>
       ) : (
-        <p className="muted small-text">כאן יופיעו הדופק במנוחה והאימונים מהשעון (הליכה, ריצה, פילאטיס...), אחרי ייבוא מאפליקציית Health.</p>
+        <p className="muted small-text">כאן יופיעו הדופק במנוחה ודקות הפעילות מהשעון (הטבעת הירוקה), אחרי ייבוא מאפליקציית Health.</p>
       )}
       <button className="btn primary" onClick={fromClipboard}>📥 ייבוא מ-Health</button>
       <button className="btn ghost small" onClick={() => setPaste(true)}>או הדבקה ידנית</button>
       {msg && <p className="toast-line">{msg}</p>}
       <p className="muted small-text">
         {h.lastImport ? `ייבוא אחרון: ${fmtDayName(h.lastImport)}. ` : ''}
-        מריצים את קיצור הדרך Import to Strength (הוא מעתיק את הנתונים), חוזרים לכאן ולוחצים "ייבוא". אימונים מהשעון נכנסים להיסטוריה.
+        מריצים קיצור דרך (הוא מעתיק את הנתונים), חוזרים לכאן ולוחצים "ייבוא". לדופק ולדקות הפעילות יש קיצור נפרד לכל אחד, אז מייבאים פעם אחרי כל אחד.
       </p>
       <Sheet open={paste} onClose={() => setPaste(false)} title="הדבקת נתונים מ-Health">
         <textarea className="note-input paste-box" dir="ltr" placeholder="מדביקים כאן את מה שקיצור הדרך העתיק" value={text} onChange={(e) => setText(e.target.value)} />

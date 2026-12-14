@@ -3,6 +3,8 @@
  * copies lines like these to the clipboard, and the app reads them:
  *
  *   rhr;<start>;<end>;<value>
+ *   ex;<start>;<end>;<minutes>          (Apple Exercise Time; also recognised under an rhr; prefix,
+ *                                        because a short sample whose value equals its length is exercise)
  *   workout;<start>;<end>;<value>;<name>
  *
  * Dates may be ISO 8601 (preferred) or a local format; values may carry units ("58 count/min").
@@ -14,6 +16,7 @@ import { upsertByDate } from './body';
 
 export interface Parsed {
   rhr: { date: string; bpm: number }[];
+  ex: { date: string; min: number }[];
   workouts: CardioLog[];
   skipped: number;
 }
@@ -76,6 +79,7 @@ export function workoutType(name: string): CardioType | null {
 
 export function parseHealthText(text: string): Parsed {
   const rhrDays = new Map<string, number[]>();
+  const exDays = new Map<string, number>();
   const workouts: CardioLog[] = [];
   let skipped = 0;
 
@@ -83,15 +87,25 @@ export function parseHealthText(text: string): Parsed {
     const line = raw.trim();
     if (!line) continue;
     const f = line.split(/\s*[;|\t]\s*/);
-    const kind = f[0]?.toLowerCase();
+    let kind = f[0]?.toLowerCase();
+    if (kind === 'exercise') kind = 'ex';
     const start = parseDateLoose(f[1] ?? '');
     const end = parseDateLoose(f[2] ?? '') ?? start;
-    if (!start || !end || !['rhr', 'workout'].includes(kind)) {
+    if (!start || !end || !['rhr', 'ex', 'workout'].includes(kind)) {
       skipped++;
       continue;
     }
-    if (kind === 'rhr') {
-      const v = num(f[3]);
+    const v0 = num(f[3]);
+    const spanMin = (end.getTime() - start.getTime()) / 60_000;
+    if (kind === 'rhr' && v0 != null && spanMin > 0 && spanMin <= 240 && Math.abs(spanMin - v0) <= 1.5) kind = 'ex';
+    if (kind === 'ex') {
+      if (v0 == null || v0 < 0) { skipped++; continue; }
+      // the value is minutes, or seconds when the Shortcut used another unit
+      const min = spanMin > 0 && Math.abs(spanMin * 60 - v0) <= 90 && Math.abs(spanMin - v0) > 1.5 ? v0 / 60 : v0;
+      const key = toDay(start);
+      exDays.set(key, (exDays.get(key) ?? 0) + min);
+    } else if (kind === 'rhr') {
+      const v = v0;
       if (v == null || v < 30 || v > 150) { skipped++; continue; }
       const key = toDay(start);
       rhrDays.set(key, [...(rhrDays.get(key) ?? []), v]);
@@ -115,13 +129,16 @@ export function parseHealthText(text: string): Parsed {
   const rhr = [...rhrDays.entries()]
     .map(([date, vs]) => ({ date, bpm: Math.round(vs.reduce((a, b) => a + b, 0) / vs.length) }))
     .sort((a, b) => a.date.localeCompare(b.date));
-  return { rhr, workouts, skipped };
+  const ex = [...exDays.entries()].map(([date, m]) => ({ date, min: Math.round(m) })).sort((a, b) => a.date.localeCompare(b.date));
+  return { rhr, ex, workouts, skipped };
 }
 
 /** Merge an import into the body data. Re-importing the same days replaces them; workouts are not duplicated. */
-export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { days: number; workouts: number } } {
+export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { days: number; exDays: number; workouts: number } } {
   let rhr = body.health.rhr;
   for (const r of p.rhr) rhr = upsertByDate(rhr, r);
+  let ex = body.health.ex ?? [];
+  for (const e of p.ex) ex = upsertByDate(ex, e);
   const fresh = p.workouts.filter(
     (w) =>
       !body.cardio.some((c) => c.id === w.id) &&
@@ -129,6 +146,6 @@ export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Bo
       !body.cardio.some((c) => c.source !== 'health' && c.date === w.date && c.type === w.type),
   );
   const cardio = [...body.cardio, ...fresh].sort((a, b) => a.date.localeCompare(b.date));
-  const health: HealthData = { rhr, lastImport: now.toISOString() };
-  return { body: { ...body, cardio, health }, added: { days: p.rhr.length, workouts: fresh.length } };
+  const health: HealthData = { rhr, ex, lastImport: now.toISOString() };
+  return { body: { ...body, cardio, health }, added: { days: p.rhr.length, exDays: p.ex.length, workouts: fresh.length } };
 }

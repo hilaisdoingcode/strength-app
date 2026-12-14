@@ -200,3 +200,15 @@ export function rhrByCycle(rhr: Pt[], bands: { from: string; to: string }[]): { 
   const mean = (xs: number[]) => Math.round((xs.reduce((x, y) => x + y, 0) / xs.length) * 10) / 10;
   return { inside: mean(a), outside: mean(b), nIn: a.length, nOut: b.length };
 }
+
+/** Apple Exercise Time per week (Sunday-based weeks), for the last n weeks. */
+export function weeklyExercise(body: Body, weeks: number, today = toDay()): Pt[] {
+  const last = weekStart(today);
+  const map = new Map<string, number>();
+  for (let i = weeks - 1; i >= 0; i--) map.set(addDays(last, -7 * i), 0);
+  for (const e of body.health.ex ?? []) {
+    const wk = weekStart(e.date);
+    if (map.has(wk)) map.set(wk, map.get(wk)! + e.min);
+  }
+  return [...map.entries()].map(([date, v]) => ({ date, v }));
+}

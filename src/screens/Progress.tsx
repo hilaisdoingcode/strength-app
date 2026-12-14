@@ -5,7 +5,7 @@ import { Header, Segmented } from '../components/ui';
 import { BarChart, LineChart } from '../components/LineChart';
 import { fullName } from '../components/VariantPicker';
 import { protectedBands } from './Body';
-import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, rhrByCycle, rhrSeries, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
+import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, rhrByCycle, rhrSeries, weeklyExercise, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
 import { recommendations } from '../logic/recommend';
 import { MEASURES } from '../logic/body';
 import { fmtNum, fmtDate as fmtDay } from '../logic/format';
@@ -306,9 +306,19 @@ function Links() {
 function HealthCharts() {
   const { data } = useStore();
   const rhr = rhrSeries(data.body);
-  if (!rhr.length) return null;
+  const ex = weeklyExercise(data.body, 12);
+  const hasEx = (data.body.health.ex ?? []).length > 0;
   const bands = protectedBands(data.body.periods, data.body.periodEnds);
   return (
+    <>
+    {hasEx && (
+      <div className="card chart-card">
+        <div className="card-title">⌚ דקות פעילות בשבוע</div>
+        <p className="muted small-text">השבוע עד עכשיו: {ex[ex.length - 1].v} דקות. ההמלצה הכללית היא 150 דקות בשבוע של פעילות במאמץ בינוני.</p>
+        <BarChart points={ex} color="var(--mint-deep)" />
+      </div>
+    )}
+    {rhr.length > 0 && (
     <div className="card chart-card">
       <div className="card-title">❤️ דופק במנוחה</div>
       {rhr.length < 2 ? (
@@ -317,6 +327,8 @@ function HealthCharts() {
         <LineChart series={[{ points: rhr, color: 'var(--pink-deep)', dots: true, line: true }]} bands={bands} />
       )}
     </div>
+    )}
+    </>
   );
 }
 
