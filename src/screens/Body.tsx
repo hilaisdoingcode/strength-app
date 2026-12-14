@@ -6,7 +6,7 @@ import { LineChart } from '../components/LineChart';
 import { CycleButtons } from '../components/CycleButtons';
 import { WeightHistory } from './WeightHistory';
 import { HealthCard } from '../components/HealthCard';
-import { FoodWeek } from '../components/FoodWeek';
+import { FoodCard, FoodHistory } from '../components/FoodWeek';
 import { daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
 import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
 import { fmtDate as fmtDay, fmtNum } from '../logic/format';
@@ -15,15 +15,16 @@ import { fmtDate as fmtDay, fmtNum } from '../logic/format';
 const signed = (n: number) => `⁦${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n))}⁩`;
 
 export function Body() {
-  const [page, setPage] = useState<'main' | 'weights'>('main');
+  const [page, setPage] = useState<'main' | 'weights' | 'food'>('main');
   if (page === 'weights') return <WeightHistory onBack={() => setPage('main')} />;
+  if (page === 'food') return <FoodHistory onBack={() => setPage('main')} />;
   return (
     <div className="page">
       <Header title="גוף" />
       <CycleCard />
       <WeightCard onHistory={() => setPage('weights')} />
       <MeasureCard />
-      <FoodWeek />
+      <FoodCard onHistory={() => setPage('food')} />
       <HealthCard />
     </div>
   );
