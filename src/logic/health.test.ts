@@ -109,3 +109,16 @@ describe('past weigh-ins', () => {
     expect(r.added.weights).toBe(2);
   });
 });
+
+describe('hand-fixed days', () => {
+  it('an import never overwrites a value fixed by hand', () => {
+    const body = { ...emptyBody(), health: { rhr: [{ date: '2026-12-14', bpm: 59, manual: true }], ex: [{ date: '2026-12-14', min: 45, manual: true }, { date: '2026-12-13', min: 10 }] } };
+    const p = parseHealthText('rhr;2026-12-14T08:00:00;2026-12-14T20:00:00;66\nex;2026-12-14T00:00:00;2026-12-15T00:00:00;20\nex;2026-12-13T00:00:00;2026-12-14T00:00:00;30');
+    const r = mergeHealth(body, p).body.health;
+    expect(r.rhr).toEqual([{ date: '2026-12-14', bpm: 59, manual: true }]);
+    expect(r.ex).toEqual([
+      { date: '2026-12-13', min: 30 },
+      { date: '2026-12-14', min: 45, manual: true },
+    ]);
+  });
+});

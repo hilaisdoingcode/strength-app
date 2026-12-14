@@ -219,9 +219,10 @@ export interface Body {
 
 export interface HealthData {
   /** Resting heart rate per day. */
-  rhr: { date: string; bpm: number }[];
+  /** manual: typed or fixed by hand, so an import never overwrites it. */
+  rhr: { date: string; bpm: number; manual?: boolean }[];
   /** Apple Exercise Time (the green ring), minutes per day. */
-  ex?: { date: string; min: number }[];
+  ex?: { date: string; min: number; manual?: boolean }[];
   lastImport?: string;
 }
 

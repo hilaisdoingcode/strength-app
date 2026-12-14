@@ -147,9 +147,12 @@ export function parseHealthText(text: string): Parsed {
 /** Merge an import into the body data. Re-importing the same days replaces them; workouts are not duplicated. */
 export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { days: number; exDays: number; weights: number; workouts: number } } {
   let rhr = body.health.rhr;
-  for (const r of p.rhr) rhr = upsertByDate(rhr, r);
+  // a day fixed by hand keeps the hand-typed value
+  const manualRhr = new Set(rhr.filter((x) => x.manual).map((x) => x.date));
+  for (const r of p.rhr) if (!manualRhr.has(r.date)) rhr = upsertByDate(rhr, r);
   let ex = body.health.ex ?? [];
-  for (const e of p.ex) ex = upsertByDate(ex, e);
+  const manualEx = new Set(ex.filter((x) => x.manual).map((x) => x.date));
+  for (const e of p.ex) if (!manualEx.has(e.date)) ex = upsertByDate(ex, e);
   const fresh = p.workouts.filter(
     (w) =>
       !body.cardio.some((c) => c.id === w.id) &&

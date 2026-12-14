@@ -114,26 +114,46 @@ function HealthEntry({ date, onDone }: { date: string; onDone?: () => void }) {
   const ex = (h.ex ?? []).find((x) => x.date === date);
   const [bpm, setBpm] = useState(rhr?.bpm ?? h.rhr[h.rhr.length - 1]?.bpm ?? 62);
   const [min, setMin] = useState(ex?.min ?? 30);
-  const [saved, setSaved] = useState(false);
+  // only what existed or was actually changed is saved (no made-up values)
+  const [touched, setTouched] = useState({ bpm: false, min: false });
+  const keepBpm = !!rhr || touched.bpm;
+  const keepMin = !!ex || touched.min;
   const save = () => {
+    const body = get().body;
+    let r = body.health.rhr;
+    let e = body.health.ex ?? [];
+    if (keepBpm) r = upsertByDate(r, { date, bpm, manual: true });
+    if (keepMin) e = upsertByDate(e, { date, min, manual: true });
+    patch({ body: { ...body, health: { ...body.health, rhr: r, ex: e } } });
+    onDone?.();
+  };
+  const reset = () => {
     const body = get().body;
     patch({
       body: {
         ...body,
-        health: { ...body.health, rhr: upsertByDate(body.health.rhr, { date, bpm }), ex: upsertByDate(body.health.ex ?? [], { date, min }) },
+        health: { ...body.health, rhr: body.health.rhr.filter((x) => x.date !== date), ex: (body.health.ex ?? []).filter((x) => x.date !== date) },
       },
     });
-    setSaved(true);
     onDone?.();
   };
+  const manual = rhr?.manual || ex?.manual;
   return (
     <div className="entry">
-      <p className="muted small-text">בדרך כלל אלה מגיעים מהייבוא מ-Health. כאן אפשר להשלים או לתקן יום.</p>
+      <p className="muted small-text">
+        בדרך כלל אלה מגיעים מהייבוא מ-Health. מה שתשמרי כאן נשמר כתיקון ידני, והייבוא לא ישנה אותו.
+      </p>
       <div className="nutri-row">
-        <Stepper value={bpm} step={1} label="דופק במנוחה" onChange={(v) => { setBpm(v); setSaved(false); }} />
-        <Stepper value={min} step={5} label="דקות פעילות" onChange={(v) => { setMin(v); setSaved(false); }} />
+        <Stepper value={bpm} step={1} label={`דופק במנוחה${keepBpm ? '' : ' (לא נרשם)'}`} onChange={(v) => { setBpm(v); setTouched((t) => ({ ...t, bpm: true })); }} />
+        <Stepper value={min} step={5} label={`דקות פעילות${keepMin ? '' : ' (לא נרשם)'}`} onChange={(v) => { setMin(v); setTouched((t) => ({ ...t, min: true })); }} />
       </div>
-      <button className="btn primary" onClick={save}>{saved ? '✓ נשמר' : rhr || ex ? 'עדכון' : 'שמירה'}</button>
+      <button className="btn primary" disabled={!keepBpm && !keepMin} onClick={save}>{rhr || ex ? 'עדכון' : 'שמירה'}</button>
+      {manual && (
+        <button className="btn ghost small" onClick={reset}>
+          ביטול התיקון (הייבוא הבא ימלא מהשעון)
+        </button>
+      )}
+      {manual && <p className="muted small-text center">✍️ היום הזה תוקן ידנית.</p>}
     </div>
   );
 }
@@ -166,7 +186,7 @@ export function DayPanel({ date }: { date: string }) {
       {row('food', '🍽️', 'תזונה', f ? [f.kcal != null ? `${f.kcal} קל׳` : '', f.protein != null ? `${f.protein} גר׳ חלבון` : ''].filter(Boolean).join(' · ') : null)}
       {row('measure', '📏', 'מימדי גוף', m ? MEASURES.filter((x) => m.values[x.key] != null).map((x) => fmtNum(m.values[x.key]!)).join(' · ') : null)}
       {row('cardio', '🏃‍♀️', 'אירובי / פילאטיס', null)}
-      {row('health', '⌚', 'דופק ודקות פעילות', rhr || ex ? [rhr ? `❤️ ${rhr.bpm}` : '', ex ? `${ex.min} דק׳` : ''].filter(Boolean).join(' · ') : null)}
+      {row('health', '⌚', 'דופק ודקות פעילות', rhr || ex ? [rhr ? `❤️ ${rhr.bpm}` : '', ex ? `${ex.min} דק׳` : '', rhr?.manual || ex?.manual ? '✍️' : ''].filter(Boolean).join(' · ') : null)}
       <div className="metric-row static">
         <span className="metric-icon">🌸</span>
         <span className="metric-name">מחזור</span>
