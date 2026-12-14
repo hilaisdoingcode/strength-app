@@ -69,12 +69,28 @@ export function targetText(def: ExerciseDef, b: BlockTarget): string {
   return `${reps} · ${fmtW(b.weight, def.perHand)}`;
 }
 
-export function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
+/** A date-only string ('2026-12-14') is read as local noon, so it never slips a day. */
+export function asDate(s: string): Date {
+  return /^\d{4}-\d\d-\d\d$/.test(s) ? new Date(`${s}T12:00:00`) : new Date(s);
 }
 
-export function fmtDayName(iso: string): string {
-  return new Date(iso).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' });
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** dd/mm/yyyy, for an ISO time or a 'yyyy-mm-dd' day. */
+export function fmtDate(s: string): string {
+  const d = asDate(s);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+/** dd/mm (chart ticks, where space is short). */
+export function fmtShortDate(s: string): string {
+  const d = asDate(s);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+}
+
+/** "יום שני · 14/12/2026" */
+export function fmtDayName(s: string): string {
+  return `${asDate(s).toLocaleDateString('he-IL', { weekday: 'long' })} · ${fmtDate(s)}`;
 }
 
 export function uid(): string {

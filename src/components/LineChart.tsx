@@ -1,5 +1,5 @@
 import { daysBetween } from '../logic/cycle';
-import { fmtNum } from '../logic/format';
+import { fmtNum, fmtShortDate } from '../logic/format';
 
 export interface Series {
   points: { date: string; v: number; hi?: boolean }[];
@@ -19,7 +19,7 @@ const PAD = { l: 34, r: 10, t: 10, b: 22 };
 
 const fmtTick = (t: number) => (Math.abs(t) >= 10000 ? `${fmtNum(Math.round(t / 100) / 10)}k` : fmtNum(Math.abs(t) >= 100 ? Math.round(t) : Math.round(t * 10) / 10));
 
-const shortDate = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}`;
+const shortDate = fmtShortDate;
 
 /** A tiny time-series chart (no library). Time runs left to right. */
 export function LineChart({

@@ -8,11 +8,10 @@ import { protectedBands } from './Body';
 import { chartable, describeRelation, exerciseSeries, gluteStrength, measureSeries, relate, slotSeries, weeklyVolume, weightTrendSeries, type Pt } from '../logic/insights';
 import { recommendations } from '../logic/recommend';
 import { MEASURES } from '../logic/body';
-import { fmtNum } from '../logic/format';
+import { fmtNum, fmtDate as fmtDay } from '../logic/format';
 
 type View = 'ex' | 'volume' | 'body' | 'links';
 
-const fmtDay = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}`;
 
 export function Progress() {
   const [view, setView] = useState<View>('ex');

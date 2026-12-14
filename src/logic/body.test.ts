@@ -42,3 +42,13 @@ describe('measurements', () => {
     expect(daysSinceMeasure(ms, '2026-03-22')).toBe(7);
   });
 });
+
+import { fmtDate, fmtDayName, fmtShortDate } from './format';
+describe('date format dd/mm/yyyy', () => {
+  it('formats days and ISO times', () => {
+    expect(fmtDate('2026-12-04')).toBe('04/12/2026');
+    expect(fmtShortDate('2026-03-09')).toBe('09/03');
+    expect(fmtDate(new Date(2026, 0, 31, 22, 30).toISOString())).toBe('31/01/2026');
+    expect(fmtDayName('2026-12-14')).toMatch(/· 14\/12\/2026$/);
+  });
+});

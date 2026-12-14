@@ -1,33 +1,33 @@
 import { useState } from 'react';
-import type { CardioLog, MeasureKey, Measurement } from '../types';
+import type { MeasureKey, Measurement } from '../types';
 import { useStore } from '../store';
 import { Header, Sheet, Stepper } from '../components/ui';
 import { LineChart } from '../components/LineChart';
-import { CardioSheet } from '../components/CardioSheet';
 import { CycleButtons } from '../components/CycleButtons';
-import { cardioLabel, daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
+import { WeightHistory } from './WeightHistory';
+import { daysSinceMeasure, MEASURES, measureChanges, movingAverage, trendOver, upsertByDate } from '../logic/body';
 import { addDays, averageCycleLength, averagePeriodLength, cycleOn, normalizePeriods, periodDays, phaseNote, toDay } from '../logic/cycle';
-import { fmtNum } from '../logic/format';
+import { fmtDate as fmtDay, fmtNum } from '../logic/format';
 
-const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' });
 /** '+0.5' / '−0.5', kept left-to-right inside Hebrew text. */
 const signed = (n: number) => `⁦${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtNum(Math.abs(n))}⁩`;
 
 export function Body() {
+  const [page, setPage] = useState<'main' | 'weights'>('main');
+  if (page === 'weights') return <WeightHistory onBack={() => setPage('main')} />;
   return (
     <div className="page">
       <Header title="גוף" />
       <CycleCard />
-      <WeightCard />
+      <WeightCard onHistory={() => setPage('weights')} />
       <MeasureCard />
       <CaloriesCard />
-      <CardioCard />
     </div>
   );
 }
 
 // ---------- weight ----------
-function WeightCard() {
+function WeightCard({ onHistory }: { onHistory: () => void }) {
   const { data, get, patch } = useStore();
   const today = toDay();
   const w = data.body.weights;
@@ -77,6 +77,12 @@ function WeightCard() {
             {data.body.periods.length > 0 && <span><i className="bar band" /> לפני/בזמן מחזור</span>}
           </div>
         </>
+      )}
+      {w.length > 0 && (
+        <button className="link-row" onClick={onHistory}>
+          <span>📋 היסטוריית שקילות ({w.length})</span>
+          <span aria-hidden>‹</span>
+        </button>
       )}
       <p className="gentle">
         🌱 המשקל היומי קופץ למעלה ולמטה וזה נורמלי לגמרי (מים, מלח, אוכל). מה שחשוב זה הקו של הממוצע.
@@ -343,30 +349,3 @@ function CaloriesCard() {
   );
 }
 
-// ---------- cardio ----------
-function CardioCard() {
-  const { data } = useStore();
-  const [open, setOpen] = useState(false);
-  const [edit, setEdit] = useState<CardioLog | undefined>();
-  const list = [...data.body.cardio].reverse().slice(0, 6);
-  const today = toDay();
-  const week = data.body.cardio.filter((c) => c.date > addDays(today, -7));
-  const weekMin = week.reduce((a, b) => a + b.minutes, 0);
-
-  return (
-    <div className="card body-card">
-      <div className="card-title">🏃‍♀️ אירובי ופילאטיס</div>
-      {week.length > 0 && <p className="muted small-text">השבוע: {week.length} אימונים · {weekMin} דקות</p>}
-      {list.map((c) => (
-        <button key={c.id} className="cardio-row" onClick={() => { setEdit(c); setOpen(true); }}>
-          <span>{cardioLabel(c.type).icon} {cardioLabel(c.type).label}</span>
-          <span className="muted">
-            {fmtDay(c.date)} · {c.minutes} דק׳{c.kcal ? ` · ${c.kcal} קל׳` : ''}{c.km ? ` · ${fmtNum(c.km)} ק״מ` : ''}
-          </span>
-        </button>
-      ))}
-      <button className="btn" onClick={() => { setEdit(undefined); setOpen(true); }}>+ אירובי / פילאטיס</button>
-      <CardioSheet open={open} edit={edit} onClose={() => setOpen(false)} />
-    </div>
-  );
-}
