@@ -22,12 +22,13 @@ export function HealthCard() {
 
   const run = (raw: string): boolean => {
     const p = parseHealthText(raw);
-    if (!p.rhr.length && !p.ex.length && !p.workouts.length) return false;
+    if (!p.rhr.length && !p.ex.length && !p.weights.length && !p.workouts.length) return false;
     const r = mergeHealth(get().body, p);
     patch({ body: r.body });
     const parts = [
       r.added.days ? `${r.added.days} ימי דופק` : '',
       r.added.exDays ? `${r.added.exDays} ימי דקות פעילות` : '',
+      r.added.weights ? `${r.added.weights} שקילות` : '',
       r.added.workouts === 1 ? 'אימון חדש מהשעון' : r.added.workouts ? `${r.added.workouts} אימונים חדשים מהשעון` : '',
     ].filter(Boolean);
     setMsg(`יובא ✓ ${parts.join(' · ') || 'הכול כבר היה מעודכן'}`);
@@ -80,7 +81,7 @@ export function HealthCard() {
         מריצים קיצור דרך (הוא מעתיק את הנתונים), חוזרים לכאן ולוחצים "ייבוא". לדופק ולדקות הפעילות יש קיצור נפרד לכל אחד, אז מייבאים פעם אחרי כל אחד.
       </p>
       <Sheet open={paste} onClose={() => setPaste(false)} title="הדבקת נתונים מ-Health">
-        <textarea className="note-input paste-box" dir="ltr" placeholder="מדביקים כאן את מה שקיצור הדרך העתיק" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="note-input paste-box" dir="ltr" placeholder="מדביקים כאן את מה שקיצור הדרך העתיק (או שורות שקילה: weight;2026-12-01;61.2)" value={text} onChange={(e) => setText(e.target.value)} />
         <button
           className="btn primary"
           disabled={!text.trim()}

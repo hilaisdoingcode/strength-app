@@ -90,3 +90,22 @@ describe('resting HR is not mistaken for exercise', () => {
     expect(p.ex).toEqual([]);
   });
 });
+
+describe('past weigh-ins', () => {
+  it('reads weight lines in several date formats and replaces the same day', () => {
+    const p = parseHealthText('weight;2026-10-11;64.4\nweight;5 Nov 2026;63.6 kg\nweight;nonsense;60\nweight;2026-10-12;5');
+    expect(p.weights).toEqual([
+      { date: '2026-10-11', kg: 64.4 },
+      { date: '2026-11-05', kg: 63.6 },
+    ]);
+    expect(p.skipped).toBe(2);
+    const body = { ...emptyBody(), weights: [{ date: '2026-10-11', kg: 70 }, { date: '2026-12-01', kg: 63 }] };
+    const r = mergeHealth(body, p);
+    expect(r.body.weights).toEqual([
+      { date: '2026-10-11', kg: 64.4 },
+      { date: '2026-11-05', kg: 63.6 },
+      { date: '2026-12-01', kg: 63 },
+    ]);
+    expect(r.added.weights).toBe(2);
+  });
+});

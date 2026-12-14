@@ -6,6 +6,7 @@
  *   ex;<start>;<end>;<minutes>          (Apple Exercise Time; also recognised under an rhr; prefix,
  *                                        because a short sample whose value equals its length is exercise)
  *   workout;<start>;<end>;<value>;<name>
+ *   weight;<date>;<kg>                   (past weigh-ins, e.g. copied from another app)
  *
  * Dates may be ISO 8601 (preferred) or a local format; values may carry units ("58 count/min").
  * The parser is forgiving: unknown lines are counted and skipped.
@@ -17,6 +18,7 @@ import { upsertByDate } from './body';
 export interface Parsed {
   rhr: { date: string; bpm: number }[];
   ex: { date: string; min: number }[];
+  weights: { date: string; kg: number }[];
   workouts: CardioLog[];
   skipped: number;
 }
@@ -80,6 +82,7 @@ export function workoutType(name: string): CardioType | null {
 export function parseHealthText(text: string): Parsed {
   const rhrDays = new Map<string, number[]>();
   const exDays = new Map<string, number>();
+  const weightDays = new Map<string, number>();
   const workouts: CardioLog[] = [];
   let skipped = 0;
 
@@ -89,6 +92,13 @@ export function parseHealthText(text: string): Parsed {
     const f = line.split(/\s*[;|\t]\s*/);
     let kind = f[0]?.toLowerCase();
     if (kind === 'exercise') kind = 'ex';
+    if (kind === 'weight' || kind === 'w') {
+      const d = parseDateLoose(f[1] ?? '');
+      const kg = num(f[f.length - 1]);
+      if (!d || kg == null || kg < 25 || kg > 300 || f.length < 3) { skipped++; continue; }
+      weightDays.set(toDay(d), Math.round(kg * 10) / 10);
+      continue;
+    }
     const start = parseDateLoose(f[1] ?? '');
     const end = parseDateLoose(f[2] ?? '') ?? start;
     if (!start || !end || !['rhr', 'ex', 'workout'].includes(kind)) {
@@ -130,11 +140,12 @@ export function parseHealthText(text: string): Parsed {
     .map(([date, vs]) => ({ date, bpm: Math.round(vs.reduce((a, b) => a + b, 0) / vs.length) }))
     .sort((a, b) => a.date.localeCompare(b.date));
   const ex = [...exDays.entries()].map(([date, m]) => ({ date, min: Math.round(m) })).sort((a, b) => a.date.localeCompare(b.date));
-  return { rhr, ex, workouts, skipped };
+  const weights = [...weightDays.entries()].map(([date, kg]) => ({ date, kg })).sort((a, b) => a.date.localeCompare(b.date));
+  return { rhr, ex, weights, workouts, skipped };
 }
 
 /** Merge an import into the body data. Re-importing the same days replaces them; workouts are not duplicated. */
-export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { days: number; exDays: number; workouts: number } } {
+export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Body; added: { days: number; exDays: number; weights: number; workouts: number } } {
   let rhr = body.health.rhr;
   for (const r of p.rhr) rhr = upsertByDate(rhr, r);
   let ex = body.health.ex ?? [];
@@ -147,5 +158,7 @@ export function mergeHealth(body: Body, p: Parsed, now = new Date()): { body: Bo
   );
   const cardio = [...body.cardio, ...fresh].sort((a, b) => a.date.localeCompare(b.date));
   const health: HealthData = { rhr, ex, lastImport: now.toISOString() };
-  return { body: { ...body, cardio, health }, added: { days: p.rhr.length, exDays: p.ex.length, workouts: fresh.length } };
+  let weights = body.weights;
+  for (const w of p.weights) weights = upsertByDate(weights, w);
+  return { body: { ...body, cardio, health, weights }, added: { days: p.rhr.length, exDays: p.ex.length, weights: p.weights.length, workouts: fresh.length } };
 }
